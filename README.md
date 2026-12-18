@@ -108,6 +108,46 @@ flowchart TD
 | **UNCERTAIN** | Data older than `15 min` or missing | Grey frozen train, shows data age & last known state |
 | **UNVERIFIED** | Delay drops `>= 30 min` in one reading | Holds `RISKY` until a second reading confirms |
 
+### Worked Example: Agra → Chandigarh via New Delhi (`NDLS`)
+- **Schedule**: Train A (`12002` Bhopal Shatabdi) due at `NDLS` at **07:30**; Train B (`12011` Kalka Shatabdi) departs at **08:25**.
+- **Profile**: Riya needs **15 min** to change platforms (`Normal`) and has a **20 min** safe margin. **Decision Deadline** = `08:25 - 15m` = **`08:10`**.
+  - **On time (`0m` delay)**: `slack = 08:25 - (07:30 + 15m) = +40 min` → **`SAFE`**
+  - **30 min late**: `slack = 08:25 - (08:00 + 15m) = +10 min` → **`RISKY`** (triggers 1 bilingual alert with `08:10` deadline)
+  - **55 min late**: `slack = 08:25 - (08:25 + 15m) = -15 min` → **`MISSED`** (Plan B + Escape Plan + 3-hour TDR reminder)
+  - **No update for 25 min**: **`UNCERTAIN`** (shows last known state + `25m ago` age)
+  - *Same 30m delay with `Fast (10m)` = `+15m` (`RISKY`), or `Elderly (25m)` = `0m` (`TIGHT`)*
+
+---
+
+## DynamoDB Data Model (6 Tables)
+
+| Table | Partition Key (PK) | Sort Key (SK) | Purpose & TTL |
+| :--- | :--- | :--- | :--- |
+| `FogMode-Trips` | `trip_id` | — | Active connections, transfer profile, `share_token`, `last_alerted_state`, `simulation_scenario` |
+| `FogMode-TrainStatus` | `train_date` (`train#YYYY-MM-DD`) | — | Shared 3-minute live status cache across all users (TTL enabled) |
+| `FogMode-Timetable` | `station_dest` (`FROM#TO`) | — | Cached RailRadar trains-between-stations schedules (24h freshness) |
+| `FogMode-AlertLog` | `trip_id` | `timestamp` | Deduplicated EN/HI alerts, delivery channel, read status (7-day TTL) |
+| `FogMode-DelayHistory` | `train_no` | `date_stn` (`YYYY-MM-DD#STN`) | Historical fog delay snapshots feeding SageMaker delay prediction |
+| `FogMode-FareRules` | `city_mode` (`STN#CAB`) | — | Base + per-km + night multiplier rules for Escape Plan estimates |
+
+---
+
+## Complete Feature & Route Matrix
+
+| Tier | Route | Feature |
+| :--- | :--- | :--- |
+| **Core (Tier 1)** | `/add-connection` | Connection-first form with RailRadar auto-fill, station matching & validation |
+| **Core (Tier 1)** | `/protection` | Live Connection Console: 3D/2D Train Twin, slack math, deadline, freshness |
+| **Core (Tier 1)** | `/plan-b` | Ranked next catchable non-cancelled trains from RailRadar + AI summary |
+| **Core (Tier 1)** | `/alerts` | Smart Alerts Center with state-change deduplication & 10-min cooldown |
+| **Differentiator (Tier 2)** | `/p/:token`, `/share/:token` | Privacy-safe read-only Family Pickup link (never exposes email/PNR) |
+| **Differentiator (Tier 2)** | `/fog-replay` | Fog Replay Lab with 6 scripted scenarios (`SIMULATED` badge) |
+| **Differentiator (Tier 2)** | `/winter-buffer`, `/platform-watch` | Dec–Jan `30m` winter buffer & junction overbridge walk-time watch |
+| **Differentiator (Tier 2)** | `/my-journey`, `/settings` | Trip management (Duplicate, Mute, Delete), Light/Dark/Night themes, 10 languages |
+| **Stretch (Tier 3)** | `/escape-plan`, `/night-safety` | Multi-modal cab/bus/waiting-room recovery with `Estimated` fares & `139`/`112` help |
+| **Stretch (Tier 3)** | `/pnr`, `/refund` | Live RailRadar PNR lookup (linked vs separate) & 3-hour IRCTC TDR countdown |
+| **Stretch (Tier 3)** | `/delay-history`, `/coach-3d` | Amazon SageMaker fog delay prediction, corridor charts & 3D coach position |
+
 ---
 
 ## Microservices & API Endpoints
