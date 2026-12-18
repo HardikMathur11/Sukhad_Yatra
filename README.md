@@ -16,6 +16,19 @@ During North Indian winter fog, Train A delays frequently break two-train connec
 
 ---
 
+## Our Solution — How Fog Mode Works
+
+Instead of making travellers guess from raw delay numbers at 2 AM, **Fog Mode** turns two train legs into a single, live **Connection Protection Console**:
+
+1. **Enter Both Legs Once (`/add-connection` or PNR)**: Enter Train A, Train B (or fetch live details via RailRadar / PNR), the connecting junction, travel date, and your **Personal Transfer Profile** (`Fast 10m`, `Normal 15m`, `Luggage 20m`, `Elderly/Wheelchair 25m`), plus optional **Winter Buffer** (`30m` in Dec–Jan).
+2. **Continuous Adaptive Monitoring (`pollTrains` + EventBridge)**: A background poller checks live train status via RailRadar (cached for 3 minutes in DynamoDB to protect free-tier quota) and evaluates connection slack against your personal transfer time.
+3. **Instant Visual Verdict (3D & 2D Train Twin)**: A React Three Fiber 3D scene (with automatic 2D fallback for budget phones) turns Green (`SAFE`), Amber (`RISKY`), Red (`MISSED`), or Grey (`UNCERTAIN`)—so anyone can read the risk in one second.
+4. **Right-Time Bilingual Alerts & Decision Deadline**: Sends an English + Hindi alert (via SNS Email / in-app) only when the state changes, stating the exact **Decision Deadline** (*"Your connection still works if Train A reaches New Delhi by 08:10"*).
+5. **Automated Recovery (`Plan B`, `Escape Plan`, `Refund Assistant`)**: When a connection turns `MISSED`, Fog Mode automatically ranks the next catchable non-cancelled trains from RailRadar, shows cab/bus/waiting-room escape options with estimated fares, and starts the 3-hour IRCTC TDR refund countdown for linked tickets.
+6. **Privacy-Safe Family Pickup Link (`/p/:token`)**: Generates a read-only share link for family waiting at the destination showing live arrival ETA and platform—without ever exposing your email or PNR.
+
+---
+
 ## AWS Serverless Architecture
 
 ```mermaid
