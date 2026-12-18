@@ -1,0 +1,327 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Fog Mode - Connection-protection assistant for Indian train travellers (Winter Hacks 2026)
+
+Globals:
+  Function:
+    Runtime: nodejs20.x
+    Timeout: 15
+    MemorySize: 256
+    Environment:
+      Variables:
+        TRIPS_TABLE: !Ref TripsTable
+        TRAIN_STATUS_TABLE: !Ref TrainStatusTable
+        TIMETABLE_TABLE: !Ref TimetableTable
+        ALERT_LOG_TABLE: !Ref AlertLogTable
+        DELAY_HISTORY_TABLE: !Ref DelayHistoryTable
+        FARE_RULES_TABLE: !Ref FareRulesTable
+        ALERTS_TOPIC_ARN: !Ref FogModeAlertsTopic
+        RAILRADAR_API_KEY: !Ref RailRadarApiKey
+        RAILRADAR_BASE_URL: https://railradar.in/api/v1
+        DATA_ADAPTER_MODE: HYBRID
+
+Parameters:
+  RailRadarApiKey:
+    Type: String
+    NoEcho: true
+    Default: ''
+    Description: RailRadar API key (stored in Secrets Manager / Parameter Store in prod)
+
+Resources:
+  FogModeApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins:
+          - '*'
+        AllowMethods:
+          - GET
+          - POST
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+          - Authorization
+
+  # --- DynamoDB Tables (Page 13 Data Model) ---
+  TripsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: FogMode-Trips
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: trip_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: trip_id
+          KeyType: HASH
+
+  TrainStatusTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: FogMode-TrainStatus
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: train_date
+          AttributeType: S
+      KeySchema:
+        - AttributeName: train_date
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+
+  TimetableTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: FogMode-Timetable
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: station_dest
+          AttributeType: S
+      KeySchema:
+        - AttributeName: station_dest
+          KeyType: HASH
+
+  AlertLogTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: FogMode-AlertLog
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: trip_id
+          AttributeType: S
+        - AttributeName: timestamp
+          AttributeType: S
+      KeySchema:
+        - AttributeName: trip_id
+          KeyType: HASH
+        - AttributeName: timestamp
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+
+  DelayHistoryTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: FogMode-DelayHistory
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: train_no
+          AttributeType: S
+        - AttributeName: date_stn
+          AttributeType: S
+      KeySchema:
+        - AttributeName: train_no
+          KeyType: HASH
+        - AttributeName: date_stn
+          KeyType: RANGE
+
+  FareRulesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: FogMode-FareRules
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: city_mode
+          AttributeType: S
+      KeySchema:
+        - AttributeName: city_mode
+          KeyType: HASH
+
+  FogModeAlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: FogMode-Alerts
+
+  # --- Microservice Lambda Functions ---
+  CreateTripFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/dist/
+      Handler: lambdas/createTrip.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TripsTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - sns:Subscribe
+              Resource: !Ref FogModeAlertsTopic
+      Events:
+        CreateTripApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogModeApi
+            Path: /trips
+            Method: POST
+
+  GetStatusFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/dist/
+      Handler: lambdas/getStatus.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TripsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TrainStatusTable
+      Events:
+        GetStatusApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogModeApi
+            Path: /trips/{id}/status
+            Method: GET
+
+  PlanBFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/dist/
+      Handler: lambdas/planB.handler
+      Environment:
+        Variables:
+          SAGEMAKER_ENDPOINT_NAME: ''
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref TripsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TimetableTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref TrainStatusTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - sagemaker:InvokeEndpoint
+              Resource: '*'
+      Events:
+        PlanBApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogModeApi
+            Path: /trips/{id}/planb
+            Method: GET
+
+  EscapePlanFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/dist/
+      Handler: lambdas/escapePlan.handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref TripsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref FareRulesTable
+      Events:
+        EscapePlanApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogModeApi
+            Path: /trips/{id}/escape
+            Method: GET
+
+  PnrLookupFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/dist/
+      Handler: lambdas/pnrLookup.handler
+      Events:
+        PnrApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogModeApi
+            Path: /pnr
+            Method: POST
+
+  ShareViewFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/dist/
+      Handler: lambdas/shareView.handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref TripsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref TrainStatusTable
+      Events:
+        ShareApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogModeApi
+            Path: /share/{token}
+            Method: GET
+
+  SimulateFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/dist/
+      Handler: lambdas/simulate.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TripsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TrainStatusTable
+      Events:
+        SimulateApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogModeApi
+            Path: /admin/simulate
+            Method: POST
+
+  PollTrainsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/dist/
+      Handler: lambdas/pollTrains.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TripsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TrainStatusTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AlertLogTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DelayHistoryTable
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt FogModeAlertsTopic.TopicName
+      Events:
+        PollSchedule:
+          Type: Schedule
+          Properties:
+            Schedule: rate(5 minutes)
+            Description: EventBridge Scheduler for adaptive polling of active Fog Mode trips
+
+  PredictDelayFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/dist/
+      Handler: lambdas/predictDelay.handler
+      Environment:
+        Variables:
+          SAGEMAKER_ENDPOINT_NAME: ''
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref TripsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref DelayHistoryTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - sagemaker:InvokeEndpoint
+              Resource: '*'
+      Events:
+        PredictDelayApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogModeApi
+            Path: /trips/{id}/predict
+            Method: GET
+
+Outputs:
+  ApiUrl:
+    Description: HTTP API Gateway endpoint URL
+    Value: !Sub 'https://${FogModeApi}.execute-api.${AWS::Region}.amazonaws.com'
+  AlertsTopicArn:
+    Description: SNS Topic ARN for Fog Mode alerts
+    Value: !Ref FogModeAlertsTopic

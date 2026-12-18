@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Bus,
@@ -14,6 +14,7 @@ import { RiskStatus } from '../components/RiskStatus';
 import { buildPlanBForJourney, MOCK_MONITORED_JOURNEY } from '../data/railwayReference';
 import { useTranslation } from '../hooks/useTranslation';
 import { useFogModeStore } from '../store/useFogModeStore';
+import { fogApiClient } from '../services/fogApiClient';
 import { evaluateConnection } from '../utils/connectionEngine';
 
 type SortFilter = 'earliestArrival' | 'earliest' | 'lowestWait' | 'fastest';
@@ -23,6 +24,11 @@ export const PlanBPage: React.FC = () => {
   const { journeys, activeJourneyId } = useFogModeStore();
   const { t, lang } = useTranslation();
   const [sortBy, setSortBy] = useState<SortFilter>('earliestArrival');
+  const [apiPlanB, setApiPlanB] = useState<{
+    timetable_source?: string;
+    ai_explanation?: { en: string; hi: string; source: string };
+    alternatives?: any[];
+  } | null>(null);
 
   const savedJourney =
     journeys.find((j) => j.id === activeJourneyId) ?? journeys[0] ?? null;
@@ -39,6 +45,20 @@ export const PlanBPage: React.FC = () => {
 
   const evalRes = evaluateConnection(journey);
 
+  useEffect(() => {
+    if (!savedJourney) return;
+    let cancelled = false;
+    fogApiClient
+      .getPlanB(savedJourney.id)
+      .then((res) => {
+        if (!cancelled && res) setApiPlanB(res);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [savedJourney?.id]);
+
   const planData = useMemo(() => {
     return buildPlanBForJourney(
       journey,
@@ -48,7 +68,51 @@ export const PlanBPage: React.FC = () => {
   }, [journey, evalRes.predictedArrivalA, evalRes.requiredTransferTotalMinutes]);
 
   const sortedTrains = useMemo(() => {
-    const valid = planData.availableTrains.filter((tr) => tr.runningStatus !== 'CANCELLED');
+    const apiTrains =
+      apiPlanB?.alternatives && apiPlanB.alternatives.length > 0
+        ? apiPlanB.alternatives.map((alt: any, idx: number) => {
+            const durMin = Number(alt.duration_minutes ?? 240 + idx * 30);
+            const durStr = `${Math.floor(durMin / 60)}h ${durMin % 60}m`;
+            return {
+              id: `api-planb-${alt.train_number || idx}`,
+              trainNumber: String(alt.train_number || ''),
+              trainName: String(alt.name || 'Express Train'),
+              trainNumberOrName: `${alt.train_number} ${alt.name}`.trim(),
+              fromStation: journey.connectingStation,
+              toStation: journey.trainB.toStation,
+              departureTime: alt.next_day ? `${alt.scheduled_dep} (+1d)` : (alt.scheduled_dep || '00:00'),
+              arrivalTime: alt.scheduled_arr || '00:00',
+              arrivalOffsetMinutes: Number(alt.arrival_offset_minutes ?? idx * 30),
+              waitingMinutes: Number(alt.waiting_minutes ?? Math.max(15, 20 + idx * 15)),
+              travelDurationMinutes: durMin,
+              expectedDelayMinutes: Number(alt.delay_minutes ?? 0),
+              runningStatus: alt.cancelled
+                ? ('CANCELLED' as const)
+                : Number(alt.delay_minutes ?? 0) > 0
+                  ? ('DELAYED' as const)
+                  : ('ON_TIME' as const),
+              cancellationStatus: alt.cancelled ? ('CANCELLED' as const) : ('NOT_CANCELLED' as const),
+              isMostSuitable: idx === 0,
+              suitabilityReason: [
+                alt.train_type || 'Express',
+                `Duration ${durStr}`,
+                alt.distance_km ? `${alt.distance_km} km` : null,
+                alt.halts_count ? `${alt.halts_count} halts` : null,
+                alt.platform && alt.platform !== 'TBD' ? `Platform ${alt.platform}` : null,
+                alt.source === 'TIMETABLE_LIVE' ? 'Live RailRadar' : 'Scheduled',
+              ]
+                .filter(Boolean)
+                .join(' · '),
+              platform: alt.platform ? `Platform ${alt.platform}` : 'TBD',
+              coachClasses: ['SL', '3A', '2A'],
+              availabilityHint: alt.source === 'TIMETABLE_LIVE' ? 'Live RailRadar' : 'Scheduled',
+            };
+          })
+        : null;
+
+    const valid = (apiTrains ?? planData.availableTrains).filter(
+      (tr) => tr.runningStatus !== 'CANCELLED'
+    );
     return [...valid].sort((a, b) => {
       if (sortBy === 'earliestArrival') {
         return a.arrivalOffsetMinutes - b.arrivalOffsetMinutes;
@@ -57,7 +121,7 @@ export const PlanBPage: React.FC = () => {
       if (sortBy === 'earliest') return a.departureTime.localeCompare(b.departureTime);
       return a.travelDurationMinutes - b.travelDurationMinutes;
     });
-  }, [planData, sortBy]);
+  }, [apiPlanB, planData, sortBy, journey.connectingStation, journey.trainB.toStation]);
 
   const mostSuitable = sortedTrains[0] ?? null;
 
@@ -72,14 +136,35 @@ export const PlanBPage: React.FC = () => {
             <span aria-hidden="true">·</span>
             <span className="font-mono-tabular">{journey.journeyDate}</span>
             <span aria-hidden="true">·</span>
-            <DataSourceTag source="SCHEDULED" label="Mock Timetable Data" />
+            <DataSourceTag
+              source={apiPlanB?.timetable_source === 'RAILRADAR_TIMETABLE' ? 'LIVE' : 'SCHEDULED'}
+              label={
+                apiPlanB?.timetable_source === 'RAILRADAR_TIMETABLE'
+                  ? 'RailRadar Timetable'
+                  : 'Timetable Fallback'
+              }
+            />
             <RiskStatus status={evalRes.status} lang={lang} size="sm" />
           </div>
           <h1 className="text-2xl font-bold text-[#1E2022] mt-1">{t.planB.title}</h1>
           <p className="text-sm text-[#757982] mt-1">{t.planB.subtitle}</p>
         </div>
 
-        {/* Filters: Earliest arrival (default) | Lowest waiting time | Earliest departure | Fastest */}
+        {apiPlanB?.ai_explanation && (
+        <div className="bg-white border border-[#E3E5EA] shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-4 flex items-start gap-3">
+          <Info className="w-4 h-4 text-[#0A3A40] shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <div className="text-xs font-semibold uppercase tracking-wider text-[#0A3A40]">
+              AI Plan B Summary ({apiPlanB.ai_explanation.source})
+            </div>
+            <p className="text-sm text-[#1E2022]">
+              {lang === 'hi' ? apiPlanB.ai_explanation.hi : apiPlanB.ai_explanation.en}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Filters: Earliest arrival (default) | Lowest waiting time | Earliest departure | Fastest */}
         <div className="flex items-center gap-1 p-1 rounded-lg bg-white border border-[#E3E5EA] self-start sm:self-auto flex-wrap">
           {(
             [

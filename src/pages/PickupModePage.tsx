@@ -23,6 +23,7 @@ import {
   toPublicPickupSnapshot,
 } from '../services/pickupApiService';
 import { useFogModeStore } from '../store/useFogModeStore';
+import { fogApiClient } from '../services/fogApiClient';
 import { Language, PublicPickupSnapshot } from '../types/fogMode';
 
 interface PickupModePageProps {
@@ -59,11 +60,41 @@ export const PickupModePage: React.FC<PickupModePageProps> = ({ standalone = fal
     }
   }, [standalone, activeJourney]);
 
-  // In public share view (/share/:token), fetch read-only snapshot from Mock API
+  // In public share view (/share/:token), fetch read-only snapshot from Backend API with local fallback
   const loadPublicShare = async () => {
     if (!token) return;
     setLoading(true);
     setNotFoundError(null);
+    try {
+      const apiData = await fogApiClient.getShareView(token);
+      if (apiData && apiData.share_token) {
+        setPublicSnapshot({
+          shareToken: apiData.share_token,
+          connectingStation: apiData.station,
+          journeyDate: apiData.date,
+          trainANumberOrName: apiData.trainA,
+          trainARunningStatus: apiData.state === 'UNCERTAIN' ? 'UNAVAILABLE' : 'DELAYED',
+          trainADelayMinutes: null,
+          predictedArrivalA: apiData.predicted_arrival_a,
+          scheduledArrivalA: apiData.predicted_arrival_a,
+          trainAPlatform: apiData.platform_a,
+          trainBNumberOrName: apiData.trainB,
+          trainBToStation: apiData.dest,
+          expectedDepartureB: '',
+          trainBPlatform: '',
+          riskState: apiData.state,
+          lastKnownStatus: apiData.state,
+          latestUpdateTime: apiData.data_age_min != null ? `${apiData.data_age_min}m ago` : 'Live',
+          dataAgeLabel: apiData.data_age_min != null ? `${apiData.data_age_min}m ago` : 'Live',
+          isSimulated: Boolean(apiData.is_simulated),
+          readOnly: true,
+        });
+        setLoading(false);
+        return;
+      }
+    } catch {
+      // Fall back to local registry
+    }
     const res = await fetchPublicPickupByToken(token, journeys);
     if (res.status === 200) {
       setPublicSnapshot(res.data);
@@ -81,7 +112,7 @@ export const PickupModePage: React.FC<PickupModePageProps> = ({ standalone = fal
   }, [standalone, token, journeys]);
 
   const effectiveToken = token ?? activeJourney.shareToken;
-  const shareUrl = `${window.location.origin}/share/${effectiveToken}`;
+  const shareUrl = `${window.location.origin}/p/${effectiveToken}`;
 
   const handleCopy = async () => {
     try {

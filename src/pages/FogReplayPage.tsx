@@ -5,6 +5,7 @@ import { StatusBadge } from '../components/StatusBadge';
 import { SIMULATION_SCENARIOS } from '../data/railwayReference';
 import { useTranslation } from '../hooks/useTranslation';
 import { useFogModeStore } from '../store/useFogModeStore';
+import { fogApiClient } from '../services/fogApiClient';
 import { ConnectionJourney } from '../types/fogMode';
 import { evaluateConnection, getStatusMeta } from '../utils/connectionEngine';
 
@@ -21,6 +22,19 @@ export const FogReplayPage: React.FC = () => {
 
   const scenario =
     SIMULATION_SCENARIOS.find((s) => s.id === scenarioId) ?? SIMULATION_SCENARIOS[0];
+
+  useEffect(() => {
+    if (!activeUserJourney) return;
+    const mapped =
+      scenarioId.includes('GAP') || scenarioId.includes('UNCERTAIN')
+        ? 'DATA_GAP'
+        : scenarioId.includes('MISS')
+          ? 'MISSED_55'
+          : scenarioId.includes('JUMP')
+            ? 'SUDDEN_JUMP'
+            : 'RISKY_30';
+    void fogApiClient.simulate(activeUserJourney.id, mapped).catch(() => {});
+  }, [activeUserJourney?.id, scenarioId]);
 
   useEffect(() => {
     if (!playing) return;

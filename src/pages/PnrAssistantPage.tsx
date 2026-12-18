@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle2, Info, Link2, Receipt, ShieldCheck } from 'lucide-react';
 import { useTranslation } from '../hooks/useTranslation';
+import { fogApiClient } from '../services/fogApiClient';
 
 export const PnrAssistantPage: React.FC = () => {
   const navigate = useNavigate();
@@ -11,6 +12,25 @@ export const PnrAssistantPage: React.FC = () => {
   const [pnrB, setPnrB] = useState('');
   const [bookingMode, setBookingMode] = useState<'SINGLE_LINKED' | 'TWO_SEPARATE'>('TWO_SEPARATE');
   const [checked, setChecked] = useState(false);
+  const [pnrApiResult, setPnrApiResult] = useState<any | null>(null);
+  const [pnrLoading, setPnrLoading] = useState(false);
+
+  const handleCheckPnr = async () => {
+    setChecked(true);
+    if (!validA) return;
+    setPnrLoading(true);
+    try {
+      const res = await fogApiClient.lookupPnr(
+        pnrA.trim(),
+        bookingMode === 'TWO_SEPARATE' && pnrB.trim() ? pnrB.trim() : undefined
+      );
+      setPnrApiResult(res);
+    } catch {
+      setPnrApiResult(null);
+    } finally {
+      setPnrLoading(false);
+    }
+  };
 
   const validA = /^\d{10}$/.test(pnrA.trim());
   const validB = bookingMode === 'SINGLE_LINKED' ? true : /^\d{10}$/.test(pnrB.trim());
@@ -104,11 +124,22 @@ export const PnrAssistantPage: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => setChecked(true)}
-            className="w-full py-2.5 min-h-[44px] rounded-lg bg-[#F06A54] hover:bg-[#E05943] text-white text-sm font-semibold cursor-pointer"
+            onClick={handleCheckPnr}
+            disabled={pnrLoading}
+            className="w-full py-2.5 min-h-[44px] rounded-lg bg-[#F06A54] hover:bg-[#E05943] text-white text-sm font-semibold cursor-pointer disabled:opacity-60"
           >
-            Classify Connection Rules
+            {pnrLoading ? 'Checking PNR...' : 'Classify Connection Rules'}
           </button>
+          {pnrApiResult?.legA && (
+            <div className="p-3 rounded-lg bg-[#F8F9FA] border border-[#E3E5EA] text-xs text-[#1E2022] space-y-1">
+              <div className="font-semibold">
+                Live Lookup ({pnrApiResult.source}): Train {pnrApiResult.legA.trainNumber} ({pnrApiResult.legA.from} → {pnrApiResult.legA.to})
+              </div>
+              <div>
+                Status: <span className="font-mono-tabular font-semibold">{pnrApiResult.legA.status}</span> · Class {pnrApiResult.legA.class}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="bg-white border border-[#E3E5EA] shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-5 space-y-4">

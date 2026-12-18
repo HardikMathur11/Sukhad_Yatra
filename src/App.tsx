@@ -24,6 +24,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/share/:token" element={<PickupModePage standalone />} />
+        <Route path="/p/:token" element={<PickupModePage standalone />} />
 
         <Route
           path="/*"

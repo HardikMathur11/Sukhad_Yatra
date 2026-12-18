@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -22,8 +22,30 @@ interface AppShellProps {
 export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { alerts } = useFogModeStore();
+  const { alerts, settings } = useFogModeStore();
   const { t, lang, setLanguage } = useTranslation();
+  const [isOnline, setIsOnline] = useState(
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  const theme = (settings as any).theme || 'light';
+  const themeBg =
+    theme === 'night'
+      ? 'bg-[#0B1120] text-[#F1F5F9]'
+      : theme === 'dark'
+        ? 'bg-[#18181B] text-[#F4F4F5]'
+        : 'bg-[#EEF0F3] text-[#1E2022]';
 
   const unreadCount = alerts.filter((a) => !a.read).length;
   const isHome = location.pathname === '/';
@@ -36,7 +58,16 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#EEF0F3] text-[#1E2022] flex flex-col">
+    <div data-theme={theme} className={`min-h-screen ${themeBg} flex flex-col`}>
+      {!isOnline && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="bg-[#B86E00] text-white text-xs font-semibold text-center py-1.5 px-4"
+        >
+          Offline mode — showing cached journey & timetable data.
+        </div>
+      )}
       {/* Sticky Coral-to-Amber Top Header matching Reference */}
       <header className="sticky top-0 z-30 h-14 bg-gradient-to-r from-[#EB5E4C] to-[#F39848] shadow-[0_1px_4px_rgba(0,0,0,0.08)]">
         <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">

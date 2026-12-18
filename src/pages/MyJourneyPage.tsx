@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Edit3, Plus, ShieldCheck, Trash2 } from 'lucide-react';
+import { BellOff, Copy, Edit3, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { EmptyConnectionState } from '../components/EmptyConnectionState';
 import { StatusBadge } from '../components/StatusBadge';
 import { useTranslation } from '../hooks/useTranslation';
@@ -9,7 +9,8 @@ import { evaluateConnection } from '../utils/connectionEngine';
 
 export const MyJourneyPage: React.FC = () => {
   const navigate = useNavigate();
-  const { journeys, activeJourneyId, setActiveJourney, deleteJourney } = useFogModeStore();
+  const { journeys, activeJourneyId, setActiveJourney, addJourney, updateJourney, deleteJourney } =
+    useFogModeStore();
   const { t, lang } = useTranslation();
 
   if (journeys.length === 0) {
@@ -104,6 +105,29 @@ export const MyJourneyPage: React.FC = () => {
                   >
                     <Edit3 className="w-3.5 h-3.5" />
                     <span>{t.common.edit}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      addJourney({
+                        ...j,
+                        id: `conn-${Date.now()}`,
+                        label: `${j.label} (Copy)`,
+                        shareToken: `fm-${Math.random().toString(36).slice(2, 10)}`,
+                      })
+                    }
+                    className="inline-flex items-center gap-1 px-2.5 py-2 min-h-[40px] rounded-lg border border-[#E3E5EA] hover:bg-[#F6F4F0] text-xs font-medium text-[#1E2022] cursor-pointer"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Duplicate</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => updateJourney(j.id, { inAppAlerts: !j.inAppAlerts })}
+                    className="inline-flex items-center gap-1 px-2.5 py-2 min-h-[40px] rounded-lg border border-[#E3E5EA] hover:bg-[#F6F4F0] text-xs font-medium text-[#1E2022] cursor-pointer"
+                  >
+                    <BellOff className="w-3.5 h-3.5" />
+                    <span>{j.inAppAlerts ? 'Mute' : 'Unmute'}</span>
                   </button>
                 </div>
                 <button

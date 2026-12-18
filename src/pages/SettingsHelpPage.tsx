@@ -41,6 +41,30 @@ export const SettingsHelpPage: React.FC = () => {
               </button>
             ))}
           </div>
+          <div className="pt-2 border-t border-[#E3E5EA]">
+            <label className="block text-xs font-semibold text-[#1E2022] mb-1.5">
+              Display Theme
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {(['light', 'dark', 'night'] as const).map((th) => {
+                const activeTheme = (settings as any).theme || 'light';
+                return (
+                  <button
+                    key={th}
+                    type="button"
+                    onClick={() => updateSettings({ theme: th } as any)}
+                    className={`py-2 px-3 rounded-lg border text-xs font-semibold capitalize cursor-pointer ${
+                      activeTheme === th
+                        ? 'bg-[#FDF0ED] border-[#EB5E4C] text-[#D94E38]'
+                        : 'bg-white border-[#E3E5EA] text-[#1E2022]'
+                    }`}
+                  >
+                    {th}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </section>
 
         {/* Default Connection Safety Preferences */}
@@ -122,6 +146,30 @@ export const SettingsHelpPage: React.FC = () => {
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Clear Saved Local Journeys</span>
               </button>
+            </div>
+          </div>
+          <div className="pt-2 border-t border-[#E3E5EA]">
+            <label className="block text-xs font-semibold text-[#1E2022] mb-1.5">
+              Display Theme
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {(['light', 'dark', 'night'] as const).map((th) => {
+                const activeTheme = (settings as any).theme || 'light';
+                return (
+                  <button
+                    key={th}
+                    type="button"
+                    onClick={() => updateSettings({ theme: th } as any)}
+                    className={`py-2 px-3 rounded-lg border text-xs font-semibold capitalize cursor-pointer ${
+                      activeTheme === th
+                        ? 'bg-[#FDF0ED] border-[#EB5E4C] text-[#D94E38]'
+                        : 'bg-white border-[#E3E5EA] text-[#1E2022]'
+                    }`}
+                  >
+                    {th}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </section>

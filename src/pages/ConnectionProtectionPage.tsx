@@ -66,6 +66,7 @@ export const ConnectionProtectionPage: React.FC = () => {
     activeJourneyId,
     setActiveJourney,
     addJourney,
+    syncJourneyWithBackend,
     updateDelaysAndBuffers,
     receiveAlert,
   } = useFogModeStore();
@@ -84,6 +85,16 @@ export const ConnectionProtectionPage: React.FC = () => {
     journeys.find((j) => j.id === activeJourneyId) ?? journeys[0] ?? null;
   const isMockMode = !savedJourney;
   const journey = savedJourney ?? mockJourney;
+
+  // Poll backend for live RailRadar delay updates immediately and every 60s
+  useEffect(() => {
+    if (!savedJourney) return;
+    void syncJourneyWithBackend(savedJourney.id);
+    const timer = window.setInterval(() => {
+      void syncJourneyWithBackend(savedJourney.id);
+    }, 60000);
+    return () => window.clearInterval(timer);
+  }, [savedJourney?.id, syncJourneyWithBackend]);
 
   const evalRes = evaluateConnection(journey, nowMs);
   const meta = getStatusMeta(evalRes.status, lang);

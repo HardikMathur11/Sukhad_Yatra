@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -14,6 +14,7 @@ import { EmptyConnectionState } from '../components/EmptyConnectionState';
 import { ESCAPE_OPTIONS_REFERENCE } from '../data/railwayReference';
 import { useTranslation } from '../hooks/useTranslation';
 import { useFogModeStore } from '../store/useFogModeStore';
+import { fogApiClient } from '../services/fogApiClient';
 import { EscapeCategory } from '../types/fogMode';
 
 const CATEGORY_ICON: Record<EscapeCategory, React.ComponentType<{ className?: string }>> = {
@@ -33,9 +34,24 @@ export const EscapePlanPage: React.FC = () => {
   const { journeys, activeJourneyId } = useFogModeStore();
   const { t } = useTranslation();
   const [filterBadge, setFilterBadge] = useState<'ALL' | 'FASTEST' | 'CHEAPEST' | 'SAFEST'>('ALL');
+  const [apiEscape, setApiEscape] = useState<any | null>(null);
 
   const journey =
     journeys.find((j) => j.id === activeJourneyId) ?? journeys[0] ?? null;
+
+  useEffect(() => {
+    if (!journey) return;
+    let cancelled = false;
+    fogApiClient
+      .getEscapePlan(journey.id)
+      .then((res) => {
+        if (!cancelled && res) setApiEscape(res);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [journey?.id]);
 
   if (!journey) {
     return (

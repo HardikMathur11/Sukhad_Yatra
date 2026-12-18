@@ -1,6 +1,6 @@
 import React, { useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Html, OrbitControls, RoundedBox } from '@react-three/drei';
+import { OrbitControls, RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { ConnectionStatus } from '../types/fogMode';
 
@@ -309,11 +309,6 @@ const StationTwinWorld: React.FC<TrainTwinSceneProps> = ({
         </group>
 
         {/* Station Label */}
-        <Html position={[0, 2.85, 0]} center distanceFactor={18}>
-          <div className="px-2.5 py-1 rounded-md bg-white/95 border border-[#E3E5EA] shadow-sm text-[11px] font-bold text-[#1E2022] whitespace-nowrap pointer-events-none">
-            {stationName}
-          </div>
-        </Html>
       </group>
 
       {/* Train A: Approaching on Track 1 (z = -2.2) */}
@@ -325,11 +320,6 @@ const StationTwinWorld: React.FC<TrainTwinSceneProps> = ({
           coachCount={3}
           facing={1}
         />
-        <Html position={[1.2, 1.85, 0]} center distanceFactor={18}>
-          <div className="px-2 py-0.5 rounded bg-[#1E2022]/90 text-white text-[10px] font-semibold whitespace-nowrap pointer-events-none">
-            Train A · {trainALabel} ({predictedArrivalA})
-          </div>
-        </Html>
       </group>
 
       {/* Train B: Waiting at Connecting Station on Track 2 (z = +2.2) */}
@@ -341,30 +331,7 @@ const StationTwinWorld: React.FC<TrainTwinSceneProps> = ({
           coachCount={3}
           facing={1}
         />
-        <Html position={[1.2, 1.85, 0]} center distanceFactor={18}>
-          <div className="px-2 py-0.5 rounded bg-[#1E73BE]/95 text-white text-[10px] font-semibold whitespace-nowrap pointer-events-none">
-            Train B · {trainBLabel} ({expectedDepartureB})
-          </div>
-        </Html>
       </group>
-
-      {/* Plan B Indication Marker in 3D when MISSED */}
-      {riskState === 'MISSED' && (
-        <Html position={[-3.2, 2.6, 0]} center distanceFactor={16}>
-          <div className="px-2.5 py-1 rounded-md bg-[#D93829] text-white text-[11px] font-bold shadow-md whitespace-nowrap pointer-events-none">
-            HALTED · CHECK PLAN B
-          </div>
-        </Html>
-      )}
-
-      {/* Frozen Update Marker in 3D when UNCERTAIN */}
-      {riskState === 'UNCERTAIN' && (
-        <Html position={[-3.2, 2.6, 0]} center distanceFactor={16}>
-          <div className="px-2.5 py-1 rounded-md bg-[#475569] text-white text-[11px] font-bold shadow-md whitespace-nowrap pointer-events-none">
-            FROZEN · Updated {dataAgeLabel}
-          </div>
-        </Html>
-      )}
 
       <OrbitControls
         enablePan={false}

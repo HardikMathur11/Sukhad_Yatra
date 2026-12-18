@@ -5,6 +5,7 @@ import {
   shouldEmitStatusChangeAlert,
 } from '../services/alertService';
 import { publishPublicPickupSnapshot } from '../services/pickupApiService';
+import { fogApiClient } from '../services/fogApiClient';
 import {
   AlertItem,
   AppSettings,
@@ -24,6 +25,7 @@ interface FogModeStore {
 
   setLanguage: (lang: Language) => void;
   setActiveJourney: (journeyId: string) => void;
+  syncJourneyWithBackend: (journeyId: string) => Promise<void>;
   addJourney: (journey: ConnectionJourney) => void;
   updateJourney: (journeyId: string, patch: Partial<ConnectionJourney>) => void;
   deleteJourney: (journeyId: string) => void;
@@ -102,6 +104,72 @@ export const useFogModeStore = create<FogModeStore>()(
 
       setActiveJourney: (journeyId) => set({ activeJourneyId: journeyId }),
 
+      syncJourneyWithBackend: async (journeyId) => {
+        try {
+          let status: any;
+          try {
+            status = await fogApiClient.getStatus(journeyId);
+          } catch (err: any) {
+            if (String(err?.message || '').includes('404')) {
+              const local = useFogModeStore
+                .getState()
+                .journeys.find((j) => j.id === journeyId);
+              if (local) {
+                const parseMin = (hhmm?: string, fallback = 450) => {
+                  if (!hhmm || !hhmm.includes(':')) return fallback;
+                  const [h, m] = hhmm.split(':').map(Number);
+                  return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : fallback;
+                };
+                const aArrMin = parseMin(local.trainA.scheduledTime, 450);
+                let bDepMin = parseMin(local.trainB.scheduledTime, 505);
+                if (bDepMin < aArrMin) bDepMin += 1440;
+                await fogApiClient.createTrip({
+                  trip_id: local.id,
+                  share_token: local.shareToken,
+                  trainA: local.trainA.trainNumber || local.trainA.trainNumberOrName,
+                  trainB: local.trainB.trainNumber || local.trainB.trainNumberOrName,
+                  station: local.connectingStation,
+                  dest: local.trainB.toStation,
+                  date: local.journeyDate,
+                  aArrMin,
+                  bDepMin,
+                  transferMin: local.transferMinutes,
+                  profile: local.transferProfile,
+                  ticketType: local.ticketType,
+                  email: local.emailAddress,
+                });
+                status = await fogApiClient.getStatus(journeyId);
+              }
+            }
+            if (!status) throw err;
+          }
+
+          set((state) => ({
+            journeys: state.journeys.map((j) =>
+              j.id === journeyId
+                ? {
+                    ...j,
+                    trainA: {
+                      ...j.trainA,
+                      expectedDelayMinutes: status.trainA?.delayMinutes ?? j.trainA.expectedDelayMinutes,
+                      platform: status.trainA?.platform ?? j.trainA.platform,
+                      lastUpdated: status.trainA?.lastUpdatedIso ?? j.trainA.lastUpdated,
+                    },
+                    trainB: {
+                      ...j.trainB,
+                      expectedDelayMinutes: status.trainB?.delayMinutes ?? j.trainB.expectedDelayMinutes,
+                      lastUpdated: status.trainB?.lastUpdatedIso ?? j.trainB.lastUpdated,
+                    },
+                    dataSource: status.trainA?.source === 'SIMULATED' ? 'SIMULATED' : 'LIVE',
+                  }
+                : j
+            ),
+          }));
+        } catch {
+          // Keep local state if backend is unreachable
+        }
+      },
+
       addJourney: (journey) =>
         set((state) => {
           const evalRes = evaluateConnection(journey);
@@ -118,6 +186,34 @@ export const useFogModeStore = create<FogModeStore>()(
             state.settings.language
           );
           publishPublicPickupSnapshot(storedJourney);
+          const parseMin = (hhmm?: string, fallback = 450) => {
+            if (!hhmm || !hhmm.includes(':')) return fallback;
+            const [h, m] = hhmm.split(':').map(Number);
+            return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : fallback;
+          };
+          const aArrMin = parseMin(storedJourney.trainA.scheduledTime, 450);
+          let bDepMin = parseMin(storedJourney.trainB.scheduledTime, 505);
+          if (bDepMin < aArrMin) bDepMin += 1440; // Next-day departure offset
+
+          void fogApiClient
+            .createTrip({
+              trip_id: storedJourney.id,
+              share_token: storedJourney.shareToken,
+              trainA: storedJourney.trainA.trainNumber || storedJourney.trainA.trainNumberOrName,
+              trainB: storedJourney.trainB.trainNumber || storedJourney.trainB.trainNumberOrName,
+              station: storedJourney.connectingStation,
+              dest: storedJourney.trainB.toStation,
+              date: storedJourney.journeyDate,
+              aArrMin,
+              bDepMin,
+              transferMin: storedJourney.transferMinutes,
+              profile: storedJourney.transferProfile,
+              ticketType: storedJourney.ticketType,
+              email: storedJourney.emailAddress,
+            })
+            .catch(() => {
+              // Offline / local fallback already saved in Zustand
+            });
           return {
             journeys: [storedJourney, ...state.journeys],
             activeJourneyId: storedJourney.id,

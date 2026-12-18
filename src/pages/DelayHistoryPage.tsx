@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Bar,
   BarChart,
@@ -14,10 +14,31 @@ import {
 import { DataSourceTag } from '../components/DataSourceTag';
 import { DELAY_HISTORY_DATA } from '../data/railwayReference';
 import { useTranslation } from '../hooks/useTranslation';
+import { useFogModeStore } from '../store/useFogModeStore';
+import { fogApiClient } from '../services/fogApiClient';
 
 export const DelayHistoryPage: React.FC = () => {
   const { t } = useTranslation();
+  const { journeys, activeJourneyId } = useFogModeStore();
   const [season, setSeason] = useState<'ALL' | 'PEAK_FOG'>('ALL');
+  const [prediction, setPrediction] = useState<any | null>(null);
+
+  const activeJourney =
+    journeys.find((j) => j.id === activeJourneyId) ?? journeys[0] ?? null;
+
+  useEffect(() => {
+    if (!activeJourney) return;
+    let cancelled = false;
+    fogApiClient
+      .predictDelay(activeJourney.id)
+      .then((res) => {
+        if (!cancelled && res) setPrediction(res);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [activeJourney?.id]);
 
   const monthlyData = useMemo(() => {
     if (season === 'PEAK_FOG') {
@@ -64,6 +85,22 @@ export const DelayHistoryPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {prediction && (
+        <div className="bg-white border border-[#E3E5EA] shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#0A3A40]">
+              Amazon SageMaker AI · Fog Delay Prediction
+            </p>
+            <h2 className="text-lg font-bold text-[#1E2022] mt-0.5">
+              Train {prediction.train_number} at {prediction.station}: ~{prediction.predicted_delay_min} min predicted delay
+            </h2>
+            <p className="text-xs text-[#757982] mt-1">
+              Model: <span className="font-mono-tabular">{prediction.model_source}</span> · Confidence: {prediction.confidence} ({prediction.samples_used} DelayHistory samples)
+            </p>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-white border border-[#E3E5EA] shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-5">

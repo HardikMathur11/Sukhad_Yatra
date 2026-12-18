@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -18,6 +18,7 @@ import {
 } from '../data/railwayReference';
 import { useTranslation } from '../hooks/useTranslation';
 import { useFogModeStore } from '../store/useFogModeStore';
+import { fogApiClient } from '../services/fogApiClient';
 import {
   ConnectionJourney,
   MockTrainSchedule,
@@ -105,6 +106,99 @@ export const AddConnectionPage: React.FC = () => {
     existing ? String(existing.trainB.expectedDelayMinutes ?? 0) : '0'
   );
   const [platformB, setPlatformB] = useState(existing?.trainB.platform ?? 'Platform 3');
+  const [trainBDate, setTrainBDate] = useState(existing?.journeyDate ?? todayStr);
+  const [fetchingA, setFetchingA] = useState(false);
+  const [fetchMsgA, setFetchMsgA] = useState('');
+  const [fetchingB, setFetchingB] = useState(false);
+  const [fetchMsgB, setFetchMsgB] = useState('');
+
+  const handleFetchTrainA = async () => {
+    const num = trainANumber.trim();
+    if (!num) return;
+    setFetchingA(true);
+    setFetchMsgA('');
+    try {
+      const info = await fogApiClient.getTrainInfo(num);
+      if (info?.name) setTrainAName(info.name);
+      if (info?.fromName || info?.fromCode) {
+        setFromStationA(info.fromName && info.fromCode ? `${info.fromName} (${info.fromCode})` : info.fromName || info.fromCode);
+      }
+      if (info?.toName || info?.toCode) {
+        setConnectingStation(info.toName && info.toCode ? `${info.toName} (${info.toCode})` : info.toName || info.toCode);
+      }
+      if (info?.arrivalTime) setScheduledArrivalA(info.arrivalTime);
+      if (info?.arrivalPlatform) setPlatformA(`Platform ${info.arrivalPlatform}`);
+      setFetchMsgA('Details autofilled from RailRadar');
+    } catch {
+      setFetchMsgA('Could not fetch (check backend API)');
+    } finally {
+      setFetchingA(false);
+    }
+  };
+
+  const handleFetchTrainB = async () => {
+    const num = trainBNumber.trim();
+    if (!num) return;
+    setFetchingB(true);
+    setFetchMsgB('');
+    try {
+      const info = await fogApiClient.getTrainInfo(num);
+      if (info?.name) setTrainBName(info.name);
+      if (info?.fromName || info?.fromCode) {
+        setConnectingStationB(info.fromName && info.fromCode ? `${info.fromName} (${info.fromCode})` : info.fromName || info.fromCode);
+      }
+      if (info?.toName || info?.toCode) {
+        setFinalDestination(info.toName && info.toCode ? `${info.toName} (${info.toCode})` : info.toName || info.toCode);
+      }
+      if (info?.departureTime) setScheduledDepartureB(info.departureTime);
+      if (info?.departurePlatform) setPlatformB(`Platform ${info.departurePlatform}`);
+      setFetchMsgB('Details autofilled from RailRadar');
+    } catch {
+      setFetchMsgB('Could not fetch (check backend API)');
+    } finally {
+      setFetchingB(false);
+    }
+  };
+
+  useEffect(() => {
+    const num = trainANumber.trim();
+    if (!/^\d{5}$/.test(num)) return;
+    let cancelled = false;
+    fogApiClient
+      .getTrainInfo(num)
+      .then((info) => {
+        if (cancelled || !info) return;
+        if (info.name) setTrainAName(info.name);
+        if (info.fromName || info.fromCode) setFromStationA(info.fromName || info.fromCode);
+        if (info.toName || info.toCode) setConnectingStation(info.toName || info.toCode);
+        if (info.arrivalTime) setScheduledArrivalA(info.arrivalTime);
+        if (info.arrivalPlatform) setPlatformA(`Platform ${info.arrivalPlatform}`);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [trainANumber]);
+
+  useEffect(() => {
+    const num = trainBNumber.trim();
+    if (!/^\d{5}$/.test(num)) return;
+    let cancelled = false;
+    fogApiClient
+      .getTrainInfo(num)
+      .then((info) => {
+        if (cancelled || !info) return;
+        if (info.name) setTrainBName(info.name);
+        if (info.fromName || info.fromCode) setConnectingStationB(info.fromName || info.fromCode);
+        if (info.toName || info.toCode) setFinalDestination(info.toName || info.toCode);
+        if (info.departureTime) setScheduledDepartureB(info.departureTime);
+        if (info.departurePlatform) setPlatformB(`Platform ${info.departurePlatform}`);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [trainBNumber]);
 
   // Step 3: Personal Transfer Profile
   const rawProfile = existing?.transferProfile ?? settings.defaultTransferProfile;
@@ -546,14 +640,27 @@ export const AddConnectionPage: React.FC = () => {
                 <label className="block text-xs font-semibold text-[#1E2022] mb-1.5">
                   {t.wizard.trainNumber} *
                 </label>
-                <input
-                  type="text"
-                  list="mock-train-a-numbers"
-                  value={trainANumber}
-                  onChange={(e) => handleTrainANumberChange(e.target.value)}
-                  placeholder="e.g. 12002"
-                  className={`${inputClass('trainANumber')} font-mono-tabular`}
-                />
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    list="mock-train-a-numbers"
+                    value={trainANumber}
+                    onChange={(e) => handleTrainANumberChange(e.target.value)}
+                    placeholder="e.g. 22491"
+                    className={`${inputClass('trainANumber')} font-mono-tabular flex-1`}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleFetchTrainA}
+                    disabled={fetchingA || !trainANumber.trim()}
+                    className="px-3 py-2 rounded-lg bg-[#0A3A40] text-white text-xs font-semibold hover:bg-[#082E33] disabled:opacity-50 whitespace-nowrap"
+                  >
+                    {fetchingA ? 'Fetching...' : 'Fetch Details'}
+                  </button>
+                </div>
+                {fetchMsgA && (
+                  <p className="text-[11px] text-[#0A3A40] mt-1">{fetchMsgA}</p>
+                )}
                 {fieldErrors.trainANumber && (
                   <p className="text-[11px] text-[#D93829] mt-1">{fieldErrors.trainANumber}</p>
                 )}
@@ -737,14 +844,27 @@ export const AddConnectionPage: React.FC = () => {
                 <label className="block text-xs font-semibold text-[#1E2022] mb-1.5">
                   {t.wizard.trainNumber} *
                 </label>
-                <input
-                  type="text"
-                  list="mock-train-b-numbers"
-                  value={trainBNumber}
-                  onChange={(e) => handleTrainBNumberChange(e.target.value)}
-                  placeholder="e.g. 12952"
-                  className={`${inputClass('trainBNumber')} font-mono-tabular`}
-                />
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    list="mock-train-b-numbers"
+                    value={trainBNumber}
+                    onChange={(e) => handleTrainBNumberChange(e.target.value)}
+                    placeholder="e.g. 12952"
+                    className={`${inputClass('trainBNumber')} font-mono-tabular flex-1`}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleFetchTrainB}
+                    disabled={fetchingB || !trainBNumber.trim()}
+                    className="px-3 py-2 rounded-lg bg-[#0A3A40] text-white text-xs font-semibold hover:bg-[#082E33] disabled:opacity-50 whitespace-nowrap"
+                  >
+                    {fetchingB ? 'Fetching...' : 'Fetch Details'}
+                  </button>
+                </div>
+                {fetchMsgB && (
+                  <p className="text-[11px] text-[#0A3A40] mt-1">{fetchMsgB}</p>
+                )}
                 {fieldErrors.trainBNumber && (
                   <p className="text-[11px] text-[#D93829] mt-1">{fieldErrors.trainBNumber}</p>
                 )}
@@ -831,6 +951,21 @@ export const AddConnectionPage: React.FC = () => {
                     {fieldErrors.finalDestination}
                   </p>
                 )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1E2022] mb-1.5">
+                  Train B Journey Date *
+                </label>
+                <div className="relative">
+                  <Calendar className="w-4 h-4 text-[#757982] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="date"
+                    value={trainBDate}
+                    onChange={(e) => setTrainBDate(e.target.value)}
+                    className={`${inputClass('trainBDate')} pl-9 font-mono-tabular`}
+                  />
+                </div>
               </div>
 
               <div>
