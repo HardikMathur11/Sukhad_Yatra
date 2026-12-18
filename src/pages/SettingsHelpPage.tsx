@@ -84,7 +84,11 @@ export const SettingsHelpPage: React.FC = () => {
                 >
                   {[0, 10, 15, 20, 30].map((m) => (
                     <option key={m} value={m}>
-                      {m} {t.common.mins}
+                      {m === 20
+                        ? `20 ${t.common.mins} (Default)`
+                        : m === 30
+                          ? `30 ${t.common.mins} (Dec–Jan)`
+                          : `${m} ${t.common.mins}`}
                     </option>
                   ))}
                 </select>

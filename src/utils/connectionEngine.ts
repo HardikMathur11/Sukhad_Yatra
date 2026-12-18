@@ -81,6 +81,30 @@ export function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
 }
 
+export function generateShareToken(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `fm-${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
+  }
+  const partA = Math.random().toString(36).slice(2, 8);
+  const partB = Date.now().toString(36).slice(-4);
+  return `fm-${partA}${partB}`;
+}
+
+/**
+ * Returns true if the given YYYY-MM-DD date (or current date) falls in December or January.
+ */
+export function isPeakWinterMonth(dateStr?: string): boolean {
+  if (dateStr) {
+    const match = dateStr.match(/^\d{4}-(\d{2})-\d{2}$/);
+    if (match) {
+      const month = Number(match[1]);
+      return month === 12 || month === 1;
+    }
+  }
+  const m = new Date().getMonth() + 1;
+  return m === 12 || m === 1;
+}
+
 export function parseDelayMinutes(
   value: number | null | undefined
 ): { valid: boolean; minutes: number } {
@@ -341,9 +365,14 @@ export function evaluateConnection(
   const walkingTotal =
     Math.max(0, journey.platformWalkMinutes) + Math.max(0, journey.footbridgeMinutes);
 
+  const winterMinutes =
+    journey.winterBufferEnabled === false
+      ? 0
+      : Math.max(0, journey.winterBufferMinutes);
+
   const requiredTransferTotalMinutes =
     Math.max(0, baseTransfer) +
-    Math.max(0, journey.winterBufferMinutes) +
+    winterMinutes +
     Math.max(0, journey.safetyMarginMinutes) +
     walkingTotal;
 

@@ -4,6 +4,7 @@ import {
   buildSmartAlert,
   shouldEmitStatusChangeAlert,
 } from '../services/alertService';
+import { publishPublicPickupSnapshot } from '../services/pickupApiService';
 import {
   AlertItem,
   AppSettings,
@@ -40,6 +41,7 @@ interface FogModeStore {
       platformWalkMinutes?: number;
       footbridgeMinutes?: number;
       winterBufferMinutes?: number;
+      winterBufferEnabled?: boolean;
       safetyMarginMinutes?: number;
       dataAgeMinutes?: number;
       lastUpdatedA?: string | null;
@@ -60,7 +62,7 @@ interface FogModeStore {
 const DEFAULT_SETTINGS: AppSettings = {
   language: 'en',
   defaultTransferProfile: 'normal',
-  defaultWinterBufferMinutes: 15,
+  defaultWinterBufferMinutes: 20,
   defaultSafetyMarginMinutes: 5,
   defaultPlatformWalkMinutes: 5,
   defaultFootbridgeMinutes: 5,
@@ -115,6 +117,7 @@ export const useFogModeStore = create<FogModeStore>()(
             state.alerts,
             state.settings.language
           );
+          publishPublicPickupSnapshot(storedJourney);
           return {
             journeys: [storedJourney, ...state.journeys],
             activeJourneyId: storedJourney.id,
@@ -148,6 +151,7 @@ export const useFogModeStore = create<FogModeStore>()(
             state.settings.language,
             prevStatus
           );
+          publishPublicPickupSnapshot(updated);
           return {
             journeys: nextJourneys,
             alerts: alert ? [alert, ...state.alerts].slice(0, 50) : state.alerts,
@@ -249,6 +253,7 @@ export const useFogModeStore = create<FogModeStore>()(
               platformWalkMinutes: patch.platformWalkMinutes ?? j.platformWalkMinutes,
               footbridgeMinutes: patch.footbridgeMinutes ?? j.footbridgeMinutes,
               winterBufferMinutes: patch.winterBufferMinutes ?? j.winterBufferMinutes,
+              winterBufferEnabled: patch.winterBufferEnabled ?? j.winterBufferEnabled,
               safetyMarginMinutes: patch.safetyMarginMinutes ?? j.safetyMarginMinutes,
               lastUpdatedMinutesAgo: patch.dataAgeMinutes ?? 0,
               dataUnavailable: patch.dataUnavailable ?? false,
@@ -274,6 +279,7 @@ export const useFogModeStore = create<FogModeStore>()(
             state.settings.language,
             prevStatus
           );
+          publishPublicPickupSnapshot(updated);
           return {
             journeys: nextJourneys,
             alerts: alert ? [alert, ...state.alerts].slice(0, 50) : state.alerts,

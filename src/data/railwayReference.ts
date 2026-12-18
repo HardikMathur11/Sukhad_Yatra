@@ -738,6 +738,64 @@ export const SIMULATION_SCENARIOS: SimulationScenario[] = [
   },
 ];
 
+export const ADMIN_REPLAY_SCENARIOS: SimulationScenario[] = [
+  {
+    id: 'admin-sim-ontime',
+    title: '1. Train running on time',
+    subtitle: 'Clear visibility with 0m–2m delay and comfortable SAFE slack.',
+    keyframes: [
+      { minuteOffset: 0, trainADelay: 0, trainBDelay: 0, dataAgeMinutes: 1, noteKey: 'SIMULATED: Running on schedule (SAFE).' },
+      { minuteOffset: 30, trainADelay: 0, trainBDelay: 0, dataAgeMinutes: 2, noteKey: 'SIMULATED: Passing intermediate loop on time (SAFE).' },
+      { minuteOffset: 60, trainADelay: 2, trainBDelay: 0, dataAgeMinutes: 1, noteKey: 'SIMULATED: Minor 2m caution order (SAFE).' },
+      { minuteOffset: 90, trainADelay: 0, trainBDelay: 0, dataAgeMinutes: 1, noteKey: 'SIMULATED: Approaching junction right on schedule (SAFE).' },
+    ],
+  },
+  {
+    id: 'admin-sim-gradual',
+    title: '2. Delay gradually increasing',
+    subtitle: 'Fog slowdown moves connection from SAFE → RISKY → MISSED.',
+    keyframes: [
+      { minuteOffset: 0, trainADelay: 0, trainBDelay: 0, dataAgeMinutes: 1, noteKey: 'SIMULATED: Clear start, 0m delay (SAFE).' },
+      { minuteOffset: 30, trainADelay: 14, trainBDelay: 0, dataAgeMinutes: 2, noteKey: 'SIMULATED: Fog deepens (+14m), slack tightens (RISKY).' },
+      { minuteOffset: 60, trainADelay: 24, trainBDelay: 0, dataAgeMinutes: 2, noteKey: 'SIMULATED: +24m late, only 1m slack left (RISKY).' },
+      { minuteOffset: 90, trainADelay: 34, trainBDelay: 0, dataAgeMinutes: 2, noteKey: 'SIMULATED: +34m late, slack negative (MISSED).' },
+    ],
+  },
+  {
+    id: 'admin-sim-recovery',
+    title: '3. Train recovering from delay',
+    subtitle: 'Starts +22m late (RISKY) and makes up time back into SAFE.',
+    keyframes: [
+      { minuteOffset: 0, trainADelay: 22, trainBDelay: 0, dataAgeMinutes: 2, noteKey: 'SIMULATED: Entered corridor +22m late (RISKY).' },
+      { minuteOffset: 30, trainADelay: 12, trainBDelay: 0, dataAgeMinutes: 1, noteKey: 'SIMULATED: Fog lifting, recovered 10m (RISKY).' },
+      { minuteOffset: 60, trainADelay: 4, trainBDelay: 0, dataAgeMinutes: 1, noteKey: 'SIMULATED: Clear mainline run, recovered to SAFE.' },
+      { minuteOffset: 90, trainADelay: 0, trainBDelay: 0, dataAgeMinutes: 1, noteKey: 'SIMULATED: Back on time with full transfer cushion (SAFE).' },
+    ],
+  },
+  {
+    id: 'admin-sim-sudden-jump',
+    title: '4. Sudden delay jump',
+    subtitle: 'Signal failure jumps delay from +4m (SAFE) straight to +42m (MISSED).',
+    keyframes: [
+      { minuteOffset: 0, trainADelay: 0, trainBDelay: 0, dataAgeMinutes: 1, noteKey: 'SIMULATED: Normal progress (SAFE).' },
+      { minuteOffset: 30, trainADelay: 4, trainBDelay: 0, dataAgeMinutes: 2, noteKey: 'SIMULATED: Brief +4m caution (SAFE).' },
+      { minuteOffset: 60, trainADelay: 42, trainBDelay: 0, dataAgeMinutes: 2, noteKey: 'SIMULATED: Sudden +42m signal hold — MISSED! Plan B triggered.' },
+      { minuteOffset: 90, trainADelay: 50, trainBDelay: 0, dataAgeMinutes: 1, noteKey: 'SIMULATED: +50m delay — review next suitable Plan B train.' },
+    ],
+  },
+  {
+    id: 'admin-sim-no-update-25',
+    title: '5. No update for 25 minutes',
+    subtitle: 'Telemetry stops updating for 25m, flipping connection to UNCERTAIN.',
+    keyframes: [
+      { minuteOffset: 0, trainADelay: 0, trainBDelay: 0, dataAgeMinutes: 2, noteKey: 'SIMULATED: Fresh reading 2m old (SAFE).' },
+      { minuteOffset: 30, trainADelay: 10, trainBDelay: 0, dataAgeMinutes: 18, noteKey: 'SIMULATED: 18m without update — UNCERTAIN (not live).' },
+      { minuteOffset: 60, trainADelay: 10, trainBDelay: 0, dataAgeMinutes: 25, noteKey: 'SIMULATED: 25 minutes stale — UNCERTAIN. Last known state preserved.' },
+      { minuteOffset: 90, trainADelay: 18, trainBDelay: 0, dataAgeMinutes: 1, noteKey: 'SIMULATED: Telemetry restored at +18m delay (RISKY).' },
+    ],
+  },
+];
+
 export const MOCK_MONITORED_JOURNEY: ConnectionJourney = {
   id: 'mock-ndls-demo',
   label: 'Bhopal Jn (BPL) → New Delhi (NDLS) → Mumbai Central (MMCT)',
@@ -771,10 +829,11 @@ export const MOCK_MONITORED_JOURNEY: ConnectionJourney = {
   connectingStation: 'New Delhi (NDLS)',
   transferProfile: 'normal',
   transferMinutes: 15,
-  winterBufferMinutes: 10,
-  safetyMarginMinutes: 5,
-  platformWalkMinutes: 4,
-  footbridgeMinutes: 6,
+  winterBufferMinutes: 20,
+  winterBufferEnabled: true,
+  safetyMarginMinutes: 0,
+  platformWalkMinutes: 2,
+  footbridgeMinutes: 3,
   inAppAlerts: true,
   emailAlerts: false,
   emailAddress: 'traveller@example.com',

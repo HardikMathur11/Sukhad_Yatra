@@ -70,7 +70,8 @@ export interface ConnectionJourney {
   connectingStation: string;
   transferProfile: TransferProfileId;
   transferMinutes: number;
-  winterBufferMinutes: number; // 0 / 10 / 15 / 20 / 30
+  winterBufferMinutes: number; // 0 (off) / 20 (default) / 30 (Dec-Jan peak)
+  winterBufferEnabled?: boolean;
   safetyMarginMinutes: number; // 0 / 5 / 10 / 15
   platformWalkMinutes: number;
   footbridgeMinutes: number;
@@ -186,6 +187,28 @@ export interface EscapeOption {
   confidence: 'High' | 'Medium' | 'Low';
   badges: ('FASTEST' | 'CHEAPEST' | 'SAFEST')[];
   recommendedAction: string;
+}
+
+export interface PublicPickupSnapshot {
+  shareToken: string;
+  connectingStation: string;
+  journeyDate: string;
+  trainANumberOrName: string;
+  trainARunningStatus: TrainLeg['runningStatus'];
+  trainADelayMinutes: number | null;
+  predictedArrivalA: string;
+  scheduledArrivalA: string;
+  trainAPlatform: string;
+  trainBNumberOrName: string;
+  trainBToStation: string;
+  expectedDepartureB: string;
+  trainBPlatform: string;
+  riskState: ConnectionStatus;
+  lastKnownStatus: Exclude<ConnectionStatus, 'UNCERTAIN'> | null;
+  latestUpdateTime: string;
+  dataAgeLabel: string;
+  isSimulated: boolean;
+  readOnly: true;
 }
 
 export interface SimulationKeyframe {

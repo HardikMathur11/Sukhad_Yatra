@@ -43,6 +43,8 @@ export const FogReplayPage: React.FC = () => {
     }
   }
 
+  const simUpdatedIso = new Date(Date.now() - keyframe.dataAgeMinutes * 60000).toISOString();
+
   const simJourney: ConnectionJourney = {
     id: 'sim-sandbox',
     label: activeUserJourney?.label ?? 'Simulated Junction Connection (Sandbox)',
@@ -53,6 +55,7 @@ export const FogReplayPage: React.FC = () => {
       toStation: activeUserJourney?.connectingStation ?? 'Connecting Junction',
       scheduledTime: activeUserJourney?.trainA.scheduledTime ?? '15:50',
       expectedDelayMinutes: keyframe.trainADelay,
+      lastUpdated: simUpdatedIso,
       platform: keyframe.platformA ?? activeUserJourney?.trainA.platform ?? 'Platform 5',
       runningStatus: keyframe.trainADelay > 0 ? 'DELAYED' : 'ON_TIME',
     },
@@ -62,6 +65,7 @@ export const FogReplayPage: React.FC = () => {
       toStation: activeUserJourney?.trainB.toStation ?? 'Final Destination',
       scheduledTime: activeUserJourney?.trainB.scheduledTime ?? '17:05',
       expectedDelayMinutes: keyframe.trainBDelay,
+      lastUpdated: simUpdatedIso,
       platform: activeUserJourney?.trainB.platform ?? 'Platform 3',
       runningStatus: keyframe.trainBDelay > 0 ? 'DELAYED' : 'ON_TIME',
     },
@@ -92,7 +96,10 @@ export const FogReplayPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs text-[#757982]">
+          <div className="flex items-center gap-2 text-xs text-[#757982] flex-wrap">
+            <span className="px-2 py-0.5 rounded bg-[#FEF3C7] border border-[#F59E0B]/45 text-[10px] font-bold text-[#B45309]">
+              SIMULATED
+            </span>
             <DataSourceTag source="SIMULATED" label="Interactive 2D Simulation Mode (Sandbox)" />
           </div>
           <h1 className="text-2xl font-bold text-[#1E2022] mt-1">{t.features.fogReplay.title}</h1>

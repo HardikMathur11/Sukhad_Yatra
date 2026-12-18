@@ -27,7 +27,9 @@ import {
 } from '../types/fogMode';
 import {
   evaluateConnection,
+  generateShareToken,
   getStatusMeta,
+  isPeakWinterMonth,
   isValidEmail,
   stationsMatch,
   TRANSFER_PROFILE_MINUTES,
@@ -280,6 +282,7 @@ export const AddConnectionPage: React.FC = () => {
     transferProfile,
     transferMinutes: effectiveBaseTransfer,
     winterBufferMinutes: winterBuffer,
+    winterBufferEnabled: winterBuffer > 0,
     safetyMarginMinutes: safetyMargin,
     platformWalkMinutes: Math.max(0, platformWalkMins),
     footbridgeMinutes: Math.max(0, footbridgeMins),
@@ -292,7 +295,7 @@ export const AddConnectionPage: React.FC = () => {
     dataUnavailable: false,
     lastUpdatedMinutesAgo: 0,
     lastUpdatedAtIso: new Date().toISOString(),
-    shareToken: existing?.shareToken ?? `fm-${Math.random().toString(36).slice(2, 8)}`,
+    shareToken: existing?.shareToken ?? generateShareToken(),
     protectionActive: true,
     createdAt: existing?.createdAt ?? new Date().toISOString(),
   };
@@ -961,9 +964,16 @@ export const AddConnectionPage: React.FC = () => {
 
             {/* Winter Buffer */}
             <div className="space-y-2">
-              <label className="block text-sm font-semibold text-[#1E2022]">
-                {t.wizard.winterBuffer}
-              </label>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <label className="block text-sm font-semibold text-[#1E2022]">
+                  {t.wizard.winterBuffer}
+                </label>
+                {isPeakWinterMonth(journeyDate) && (
+                  <span className="px-2 py-0.5 rounded bg-[#FDF0ED] border border-[#F5C6BD] text-[11px] font-semibold text-[#D94E38]">
+                    Dec–Jan Peak Fog: 30m optional margin recommended
+                  </span>
+                )}
+              </div>
               <p className="text-xs text-[#757982]">{t.wizard.winterBufferHelp}</p>
               <div className="flex flex-wrap gap-2">
                 {WINTER_BUFFERS.map((m) => (
@@ -977,7 +987,13 @@ export const AddConnectionPage: React.FC = () => {
                         : 'bg-white border-[#E3E5EA] text-[#1E2022] hover:bg-[#FDF0ED]'
                     }`}
                   >
-                    {m} {t.common.mins}
+                    {m === 0
+                      ? '0m (Off)'
+                      : m === 20
+                        ? '20 mins (Default)'
+                        : m === 30
+                          ? '30 mins (Dec–Jan)'
+                          : `${m} ${t.common.mins}`}
                   </button>
                 ))}
               </div>

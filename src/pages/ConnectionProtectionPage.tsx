@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
@@ -19,17 +19,24 @@ import {
   Train,
   WifiOff,
 } from 'lucide-react';
+import { AdminFogSimulator } from '../components/AdminFogSimulator';
 import { DataFreshnessIndicator } from '../components/DataFreshnessIndicator';
 import { DataSourceTag } from '../components/DataSourceTag';
 import { PlanBCard } from '../components/PlanBCard';
 import { ProtectionPromiseSection } from '../components/ProtectionPromiseSection';
 import { RiskStatus } from '../components/RiskStatus';
+import { TrainTwin3D } from '../components/TrainTwin3D';
 import { buildPlanBForJourney, MOCK_MONITORED_JOURNEY } from '../data/railwayReference';
 import { useTranslation } from '../hooks/useTranslation';
 import { formatBilingualExplanation } from '../i18n/translations';
 import { buildSmartAlert } from '../services/alertService';
 import { useFogModeStore } from '../store/useFogModeStore';
-import { ConnectionJourney, ConnectionStatus, TransferProfileId } from '../types/fogMode';
+import {
+  ConnectionJourney,
+  ConnectionStatus,
+  SimulationKeyframe,
+  TransferProfileId,
+} from '../types/fogMode';
 import {
   evaluateConnection,
   getStatusMeta,
@@ -91,99 +98,116 @@ export const ConnectionProtectionPage: React.FC = () => {
     );
   }, [evalRes.status, evalRes.predictedArrivalA, evalRes.requiredTransferTotalMinutes, journey]);
 
-  const handlePatch = (patch: {
-    delayA?: number | null;
-    delayB?: number | null;
-    transferProfile?: TransferProfileId;
-    transferMinutes?: number;
-    dataAgeMinutes?: number;
-    lastUpdatedA?: string | null;
-    lastUpdatedB?: string | null;
-    dataUnavailable?: boolean;
-    apiError?: string | null;
-    dataSource?: ConnectionJourney['dataSource'];
-  }) => {
-    const currentNow = Date.now();
-    setNowMs(currentNow);
+  const handlePatch = useCallback(
+    (patch: {
+      delayA?: number | null;
+      delayB?: number | null;
+      transferProfile?: TransferProfileId;
+      transferMinutes?: number;
+      dataAgeMinutes?: number;
+      lastUpdatedA?: string | null;
+      lastUpdatedB?: string | null;
+      dataUnavailable?: boolean;
+      apiError?: string | null;
+      dataSource?: ConnectionJourney['dataSource'];
+    }) => {
+      const currentNow = Date.now();
+      setNowMs(currentNow);
 
-    if (savedJourney) {
-      updateDelaysAndBuffers(savedJourney.id, patch);
-      return;
-    }
-
-    setMockJourney((prev) => {
-      const prevEval = evaluateConnection(prev, currentNow);
-      const prevKnown: Exclude<ConnectionStatus, 'UNCERTAIN'> | undefined =
-        prevEval.status !== 'UNCERTAIN' ? prevEval.status : prev.lastKnownStatus;
-
-      const delayA = patch.delayA !== undefined ? patch.delayA : prev.trainA.expectedDelayMinutes;
-      const delayB = patch.delayB !== undefined ? patch.delayB : prev.trainB.expectedDelayMinutes;
-      const ageIso =
-        patch.dataAgeMinutes !== undefined
-          ? new Date(currentNow - Math.max(0, patch.dataAgeMinutes) * 60000).toISOString()
-          : new Date(currentNow).toISOString();
-
-      const nextProfile = patch.transferProfile ?? prev.transferProfile;
-      const nextTransferMins =
-        patch.transferMinutes ??
-        (patch.transferProfile && patch.transferProfile !== 'custom'
-          ? TRANSFER_PROFILE_MINUTES[patch.transferProfile]
-          : prev.transferMinutes);
-
-      const isUnavailable = Boolean(patch.dataUnavailable || patch.apiError);
-
-      const next: ConnectionJourney = {
-        ...prev,
-        trainA: {
-          ...prev.trainA,
-          expectedDelayMinutes:
-            delayA === null || delayA === undefined ? delayA : Math.max(0, delayA),
-          lastUpdated:
-            patch.lastUpdatedA !== undefined ? patch.lastUpdatedA : ageIso,
-          runningStatus: isUnavailable
-            ? 'UNAVAILABLE'
-            : (delayA ?? 0) > 0
-              ? 'DELAYED'
-              : 'ON_TIME',
-        },
-        trainB: {
-          ...prev.trainB,
-          expectedDelayMinutes:
-            delayB === null || delayB === undefined ? delayB : Math.max(0, delayB),
-          lastUpdated:
-            patch.lastUpdatedB !== undefined ? patch.lastUpdatedB : ageIso,
-          runningStatus: isUnavailable
-            ? 'UNAVAILABLE'
-            : (delayB ?? 0) > 0
-              ? 'DELAYED'
-              : 'ON_TIME',
-        },
-        transferProfile: nextProfile,
-        transferMinutes: nextTransferMins,
-        lastUpdatedMinutesAgo: patch.dataAgeMinutes ?? 0,
-        lastUpdatedAtIso: ageIso,
-        dataUnavailable: patch.dataUnavailable ?? false,
-        apiError: patch.apiError !== undefined ? patch.apiError : null,
-        lastKnownStatus: prevKnown,
-        dataSource: patch.dataSource ?? 'SIMULATED',
-      };
-
-      const nextEval = evaluateConnection(next, currentNow);
-      if (nextEval.status !== prevEval.status) {
-        receiveAlert(
-          buildSmartAlert(next, nextEval, {
-            prevStatus: prevEval.status,
-            lang,
-            source: 'MOCK_LOCAL',
-          })
-        );
+      if (savedJourney) {
+        updateDelaysAndBuffers(savedJourney.id, patch);
+        return;
       }
-      return {
-        ...next,
-        lastKnownStatus: nextEval.status !== 'UNCERTAIN' ? nextEval.status : prevKnown,
-      };
-    });
-  };
+
+      setMockJourney((prev) => {
+        const prevEval = evaluateConnection(prev, currentNow);
+        const prevKnown: Exclude<ConnectionStatus, 'UNCERTAIN'> | undefined =
+          prevEval.status !== 'UNCERTAIN' ? prevEval.status : prev.lastKnownStatus;
+
+        const delayA = patch.delayA !== undefined ? patch.delayA : prev.trainA.expectedDelayMinutes;
+        const delayB = patch.delayB !== undefined ? patch.delayB : prev.trainB.expectedDelayMinutes;
+        const ageIso =
+          patch.dataAgeMinutes !== undefined
+            ? new Date(currentNow - Math.max(0, patch.dataAgeMinutes) * 60000).toISOString()
+            : new Date(currentNow).toISOString();
+
+        const nextProfile = patch.transferProfile ?? prev.transferProfile;
+        const nextTransferMins =
+          patch.transferMinutes ??
+          (patch.transferProfile && patch.transferProfile !== 'custom'
+            ? TRANSFER_PROFILE_MINUTES[patch.transferProfile]
+            : prev.transferMinutes);
+
+        const isUnavailable = Boolean(patch.dataUnavailable || patch.apiError);
+
+        const next: ConnectionJourney = {
+          ...prev,
+          trainA: {
+            ...prev.trainA,
+            expectedDelayMinutes:
+              delayA === null || delayA === undefined ? delayA : Math.max(0, delayA),
+            lastUpdated:
+              patch.lastUpdatedA !== undefined ? patch.lastUpdatedA : ageIso,
+            runningStatus: isUnavailable
+              ? 'UNAVAILABLE'
+              : (delayA ?? 0) > 0
+                ? 'DELAYED'
+                : 'ON_TIME',
+          },
+          trainB: {
+            ...prev.trainB,
+            expectedDelayMinutes:
+              delayB === null || delayB === undefined ? delayB : Math.max(0, delayB),
+            lastUpdated:
+              patch.lastUpdatedB !== undefined ? patch.lastUpdatedB : ageIso,
+            runningStatus: isUnavailable
+              ? 'UNAVAILABLE'
+              : (delayB ?? 0) > 0
+                ? 'DELAYED'
+                : 'ON_TIME',
+          },
+          transferProfile: nextProfile,
+          transferMinutes: nextTransferMins,
+          lastUpdatedMinutesAgo: patch.dataAgeMinutes ?? 0,
+          lastUpdatedAtIso: ageIso,
+          dataUnavailable: patch.dataUnavailable ?? false,
+          apiError: patch.apiError !== undefined ? patch.apiError : null,
+          lastKnownStatus: prevKnown,
+          dataSource: patch.dataSource ?? 'SIMULATED',
+        };
+
+        const nextEval = evaluateConnection(next, currentNow);
+        if (nextEval.status !== prevEval.status) {
+          receiveAlert(
+            buildSmartAlert(next, nextEval, {
+              prevStatus: prevEval.status,
+              lang,
+              source: 'MOCK_LOCAL',
+            })
+          );
+        }
+        return {
+          ...next,
+          lastKnownStatus: nextEval.status !== 'UNCERTAIN' ? nextEval.status : prevKnown,
+        };
+      });
+    },
+    [savedJourney, updateDelaysAndBuffers, receiveAlert, lang]
+  );
+
+  const handleApplySimulatorFrame = useCallback(
+    (frame: SimulationKeyframe) => {
+      handlePatch({
+        delayA: frame.trainADelay,
+        delayB: frame.trainBDelay,
+        dataAgeMinutes: frame.dataAgeMinutes,
+        dataUnavailable: Boolean(frame.dataUnavailable),
+        apiError: null,
+        dataSource: 'SIMULATED',
+      });
+    },
+    [handlePatch]
+  );
 
   const timelineBarWidth =
     evalRes.status === 'MISSED'
@@ -222,17 +246,24 @@ export const ConnectionProtectionPage: React.FC = () => {
             <DataSourceTag
               source={evalRes.isStaleOrUnavailable ? 'UNAVAILABLE' : journey.dataSource}
               label={
-                evalRes.isStale
-                  ? `Stale Reading (${evalRes.dataAgeLabel})`
-                  : evalRes.freshnessState === 'UNAVAILABLE'
-                    ? 'Feed Unavailable'
-                    : evalRes.freshnessState === 'MISSING'
-                      ? 'Missing Telemetry'
-                      : isMockMode
-                        ? 'Mock Fresh Feed'
-                        : undefined
+                journey.dataSource === 'SIMULATED'
+                  ? `SIMULATED (${evalRes.dataAgeLabel})`
+                  : evalRes.isStale
+                    ? `Stale Reading (${evalRes.dataAgeLabel})`
+                    : evalRes.freshnessState === 'UNAVAILABLE'
+                      ? 'Feed Unavailable'
+                      : evalRes.freshnessState === 'MISSING'
+                        ? 'Missing Telemetry'
+                        : isMockMode
+                          ? 'Mock Fresh Feed'
+                          : undefined
               }
             />
+            {journey.dataSource === 'SIMULATED' && (
+              <span className="px-2 py-0.5 rounded bg-[#FEF3C7] border border-[#F59E0B]/45 text-[10px] font-bold text-[#B45309]">
+                SIMULATED
+              </span>
+            )}
           </div>
           <h1 className="text-2xl font-bold text-[#1E2022] mt-1">{t.protection.title}</h1>
         </div>
@@ -775,6 +806,22 @@ export const ConnectionProtectionPage: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {/* Fog Mode 3D Train Twin connected to single riskState */}
+      <TrainTwin3D
+        riskState={evalRes.status}
+        lastKnownStatus={evalRes.lastKnownStatus}
+        trainALabel={journey.trainA.trainNumber || journey.trainA.trainNumberOrName}
+        trainBLabel={journey.trainB.trainNumber || journey.trainB.trainNumberOrName}
+        stationName={journey.connectingStation}
+        predictedArrivalA={evalRes.predictedArrivalA}
+        expectedDepartureB={evalRes.expectedDepartureB}
+        dataAgeLabel={evalRes.dataAgeLabel}
+        lang={lang}
+      />
+
+      {/* Admin-Only Fog Replay Simulator (5 Scenarios driving dashboard live) */}
+      <AdminFogSimulator onApplyFrame={handleApplySimulatorFrame} />
 
       {/* Automatic Plan B Suggestions when connection is MISSED */}
       {evalRes.status === 'MISSED' && missedPlanB && (
