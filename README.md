@@ -228,6 +228,9 @@ python scripts/smoke_local.py
 
 ## Deploying to AWS (SAM CLI + Amplify)
 
+- **Deployed Stack**: `aws-fogmode` (`ap-south-1`) — HTTP API Gateway, **10 Lambda functions** (including `GetTrainInfoFunction` on `GET /trains/{trainNumber}` with multi-key RailRadar fallback via `RAILRADAR_API_KEYS`), 6 DynamoDB tables, EventBridge Scheduler (`rate(5 minutes)`), and Amazon SNS.
+- **Frontend**: Hosted on AWS Amplify (`sukhad-yatra.amplify.app`) with `VITE_API_BASE_URL` pointing to the live API Gateway URL.
+
 ```powershell
 # 1. Bundle Lambdas and build SAM stack
 npm run build:backend
