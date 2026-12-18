@@ -271,3 +271,28 @@ Sukhad_Yatra/
 - **Read-only Pickup Share (`/p/:token` & `/share/:token`)** strictly strips `email` and `pnr`.
 - **No secrets in Git**: `.env`, `.aws-sam/`, and `backend/dist/` are excluded via `.gitignore`.
 - **Admin protection**: `/admin/*` endpoints support `x-admin-key` when `ADMIN_API_KEY` is configured.
+
+---
+
+## Target Audience & Competitive Edge
+
+### Who Uses Fog Mode?
+- **Students & Hostelers**: Early warning, affordable Plan B trains, and email alerts on winter corridors.
+- **Families with Elders / Luggage**: Longer personal transfer buffers (`20m`–`25m`), fewer false alarms, and a read-only Pickup link.
+- **Solo Night Travellers**: `22:00–05:00` night-stranding advice, waiting-room hints, and `139`/`112` emergency access.
+- **Exam & Interview Candidates**: Clear **Decision Deadline** so they can switch to Plan B or road escape before it is too late.
+
+### How Fog Mode Differs from Existing Apps
+| App | What It Does | Gap Fog Mode Fills |
+| :--- | :--- | :--- |
+| **NTES / ixigo / Where is My Train** | Tracks one train's running status & platform | Monitors the **connection gap** + personal transfer time between two trains |
+| **IRCTC Connecting Journey** | Refunds onward fare on linked PNRs | Live pre-miss alerts, decision deadline, Plan B ranking & TDR timer |
+| **DB Navigator / Bahnvorhersage** | Transfer risk in Germany | Built for **Indian Railways**, winter fog delays, and EN/HI + regional UI |
+
+---
+
+## Demo Flow (Under 3 Minutes)
+1. **Create Trip (`/add-connection`)**: Enter Train A (`12002` or `22491`) + Train B, click **Fetch Details** to autofill from RailRadar, select **Normal (15m)**, and save → shows **`SAFE`**.
+2. **Fog Replay (`/fog-replay`)**: Trigger **`RISKY_30`** → 3D Train Twin turns **Amber** with light fog, slack drops to `10m`, and a bilingual alert fires with the **Decision Deadline**.
+3. **Data Gap (`DATA_GAP`)**: Simulates a `25m` telemetry silence → switches honestly to **`UNCERTAIN`** with last known state and data age.
+4. **Missed & Recovery (`MISSED_55`)**: Train halts in **Red** → **Plan B** ranks next catchable trains from RailRadar, **Escape Plan** shows estimated cab/bus fares, and **Pickup Link (`/p/:token`)** shows live ETA without exposing email.
