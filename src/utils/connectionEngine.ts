@@ -125,6 +125,9 @@ export function evaluateConnection(journey: ConnectionJourney): ConnectionEvalua
 
   const predictedArrivalA = hasValidTimes ? formatMinutesToHHMM(predictedArrivalAMins) : '--:--';
   const expectedDepartureB = hasValidTimes ? formatMinutesToHHMM(expectedDepartureBMins) : '--:--';
+  const decisionDeadline = hasValidTimes
+    ? formatMinutesToHHMM(expectedDepartureBMins - requiredTransferTotalMinutes)
+    : '--:--';
 
   let status: ConnectionStatus;
   if (journey.trainB.runningStatus === 'CANCELLED') {
@@ -157,6 +160,7 @@ export function evaluateConnection(journey: ConnectionJourney): ConnectionEvalua
     protectionState,
     predictedArrivalA,
     expectedDepartureB,
+    decisionDeadline,
     timeRemainingToTrainBMinutes,
     requiredTransferTotalMinutes,
     availableSlackMinutes,
@@ -177,10 +181,10 @@ export function getStatusMeta(status: ConnectionStatus, lang: Language = 'en') {
       textColor: 'text-[#166E3E]',
     },
     RISKY: {
-      color: '#E07A22',
-      bgSoft: 'bg-[#E07A22]/12',
-      borderSoft: 'border-[#E07A22]/35',
-      textColor: 'text-[#B45D12]',
+      color: '#D97706',
+      bgSoft: 'bg-[#FEF3C7]',
+      borderSoft: 'border-[#F59E0B]/45',
+      textColor: 'text-[#B45309]',
     },
     MISSED: {
       color: '#D93829',

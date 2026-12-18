@@ -93,6 +93,7 @@ export interface ConnectionEvaluation {
   protectionState: ProtectionState;
   predictedArrivalA: string; // HH:mm
   expectedDepartureB: string; // HH:mm
+  decisionDeadline: string; // HH:mm latest Train A arrival / Plan B cutoff
   timeRemainingToTrainBMinutes: number;
   requiredTransferTotalMinutes: number;
   availableSlackMinutes: number;
