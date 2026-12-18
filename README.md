@@ -1,159 +1,220 @@
 # Sukhad Yatra — Fog Mode
 
-> **Your Connection. Our Priority.**  
-> An intelligent connecting-train protection assistant for Indian railway travellers—especially during winter fog delays.
-
-**Fog Mode** monitors two-leg train connections (`Train A → Connecting Station → Train B`), calculates live connection slack, prevents false confidence with honest data-freshness checks, alerts passengers early when risk changes, visualizes the approaching and waiting trains in a 3D/2D Twin, and surfaces ranked Plan B recovery trains and read-only Family Pickup links.
+> **Connection-Protection Assistant for Indian Train Travellers (AWS Winter Hacks 2026)**  
+> Monitors two-leg train connections (`Train A → Junction → Train B`), computes live connection slack with honest staleness checks, visualizes risk in a 3D/2D Train Twin, alerts only on state transitions, and surfaces ranked Plan B recovery options.
 
 ---
 
-## Key Features
+## Why Fog Mode?
 
-### 1. Connection-First Trip Form (`/add-connection`, `/edit-connection/:id`)
-- **Train A & Train B Capture**: Separate train number, train name, source/connecting/destination stations, scheduled arrival/departure, optional expected delay, and platform number.
-- **Mock Train Quick-Fill**: Instant auto-fill from curated Indian Railways mock schedules (`MOCK_TRAIN_SCHEDULES`, e.g. `12002 Bhopal Shatabdi → 12952 Mumbai Tejas Rajdhani`).
-- **Strict Validation**:
-  - Validates all mandatory fields, journey date, and user email format (`isValidEmail`).
-  - Enforces that Train A and Train B connect at the **same station** (`stationsMatch`, matching normalized names or station codes like `NDLS`), with a one-click **Match Train A** helper.
-- **Personal Transfer Profiles**:
-  - `Fast`: **10 minutes**
-  - `Normal`: **15 minutes**
-  - `Luggage`: **20 minutes**
-  - `Elderly/Wheelchair`: **25 minutes**
-- **Pre-Submission Journey Summary**: Full review of both legs, connecting station match, transfer allowance, buffers, and live slack preview before saving and navigating to `/protection`.
+During North Indian winter fog, Train A delays frequently break two-train connections at junctions like New Delhi (`NDLS`), Itarsi (`ET`), Kanpur (`CNB`), and Jodhpur (`JU`). Existing railway apps track one train at a time—**Fog Mode** monitors the **connection gap**:
 
-### 2. Connection Risk Calculation & Honest Uncertainty (`/protection`)
-- **Single Authoritative Calculation Engine** (`src/utils/connectionEngine.ts`):
-  ```text
-  predictedArrivalA   = scheduledArrivalA + delayA
-  predictedDepartureB = scheduledDepartureB + delayB
-  slack               = predictedDepartureB - (predictedArrivalA + transferTime)
-  decisionDeadline    = predictedDepartureB - transferTime
-  ```
-- **Four Risk States** (rendered via reusable `<RiskStatus />`):
-  - `SAFE` (Green): `slack >= 20` minutes
-  - `RISKY` (Amber): `0 <= slack < 20` minutes
-  - `MISSED` (Red): `slack < 0` minutes or cancelled leg
-  - `UNCERTAIN` (Grey): Missing delay values, missing/invalid timestamps, train API failure, or latest reading older than **15 minutes**
-- **Midnight-Crossing Support**: Handles overnight connections (`Train A` arriving late night and `Train B` departing after `00:00`, including delays pushing `Train A` past midnight).
-- **Data Freshness Indicator** (`<DataFreshnessIndicator />`):
-  - Tracks per-train `lastUpdated` ISO timestamps and displays exact data age (`Just now`, `2m ago`, `22m ago`, etc.).
-  - Never presents stale (`> 15m`) or unavailable telemetry as live; clearly shows **Last known risk state (not live)** and API error notices when `UNCERTAIN`.
-- **Visual Connection Timeline**: Responsive **Train A arrival → Platform transfer → Train B departure** flow for mobile and desktop.
-
-### 3. Fog Mode 3D Train Twin (`<TrainTwin3D />` with React Three Fiber & Drei)
-- **Low-Poly 3D Railway Scene** (`src/components/TrainTwin3DCanvas.tsx`): Low-poly electric locomotive + 3 passenger coaches, parallel tracks, island station platform, and status signal mast.
-- **State-Driven Behavior** connected to the single `riskState`:
-  - `SAFE`: Green train approaching smoothly in clear conditions.
-  - `RISKY`: Amber train moving slower (`0.78x`) in light winter fog.
-  - `MISSED`: Red train halted before the junction with `HALTED · CHECK PLAN B` prompt.
-  - `UNCERTAIN`: Grey train with frozen animation (`frameloop="demand"`) and last update age badge.
-- **Performance & Fallbacks** (`src/components/TrainTwin3D.tsx`):
-  - Code-split with `React.lazy` + `<Suspense>` loading fallback.
-  - Mobile-optimized `dpr` and lighting, `CanvasErrorBoundary`, plus automatic and manual **2D Fallback** for weak devices or browsers without WebGL.
-
-### 4. Smart Alerts & Alert History (`/alerts`, `<SmartAlertToast />`)
-- **State-Change Notifications**: Automatically triggers alerts when connection status transitions, including the new state, human-readable reason, decision deadline, latest train update time, and clear next action.
-- **Duplicate Suppression**: Never emits repeated alerts for consecutive identical states (`shouldEmitStatusChangeAlert`).
-- **Backend-Ready Adapter**: `src/services/alertService.ts` includes `subscribeToBackendAlerts` (`EventSource` SSE hook) ready to plug into a real backend alert stream alongside the local mock tester.
-
-### 5. Plan B Suggestions (`/plan-b`, `<PlanBCard />`)
-- **Strict Qualification Rules** (`buildPlanBForJourney` in `src/data/railwayReference.ts`):
-  - Departs **after** `predictedArrivalA + requiredTransferTotalMinutes`
-  - Operates on the selected `journeyDate` weekday
-  - Reaches the exact destination (`stationsMatch`)
-  - Excludes all `CANCELLED` trains
-- **Earliest-Arrival Ranking**: Ranks qualifying alternatives by earliest destination arrival (`arrivalOffsetMinutes`) and automatically surfaces the #1 **Next Suitable Train** on `/protection` when status is `MISSED`, with a clear empty state when none qualify.
-
-### 6. Bilingual English & Hindi Explanations + 10-Language UI
-- Dynamic English and Hindi connection explanations (`formatBilingualExplanation` in `src/i18n/translations.ts`) for every risk state (`SAFE`, `RISKY`, `MISSED`, `UNCERTAIN`).
-- Quick `English` / `हिन्दी` toggle on the monitoring dashboard plus a 10-language switcher in the top navigation bar and `/settings` (`English`, `हिन्दी`, `বাংলা`, `मराठी`, `தமிழ்`, `తెలుగు`, `ગુજરાતી`, `ಕನ್ನಡ`, `മലയാളം`, `ਪੰਜਾਬੀ`).
-
-### 7. Family Pickup Mode (`/pickup`, `/share/:token`)
-- Generates a unique random share token (`generateShareToken()`) per trip.
-- Uses a privacy-sanitized mock API (`src/services/pickupApiService.ts`) that strips `emailAddress`, `pnrA`, and `pnrB` and enforces `readOnly: true`.
-- Public `/share/:token` page displays Train A status, estimated arrival, connecting station, `<RiskStatus />`, and latest update time without exposing private traveller data or allowing edits.
-
-### 8. Winter Buffer & Admin Fog Replay Simulator
-- **Winter Buffer** (`/winter-buffer`): Default **20-minute** winter safety margin with an optional **30-minute** margin highlighted for **December & January** peak fog travel (`isPeakWinterMonth`), plus an on/off toggle wired directly into `evaluateConnection`.
-- **Admin-Only Fog Replay Simulator** (`<AdminFogSimulator />` on `/protection` + `/fog-replay`): Locked behind **Unlock Admin Controls** (`Admin Only`), plays 5 demo scenarios (`Train running on time`, `Delay gradually increasing`, `Train recovering from delay`, `Sudden delay jump`, `No update for 25 minutes`) that automatically update the dashboard across all 4 risk states with explicit **`SIMULATED`** labels.
-
-### 9. Additional Passenger Tools
-- **My Journey** (`/my-journey`): Manage saved trips, switch active journey, edit, or delete.
-- **3D Coach & Platform Map** (`/coach-3d`, `/platform-watch`): Interactive Three.js 10-coach rake (`SLR`–`H1`) and Foot Over Bridge walking distance estimator.
-- **Escape Plan** (`/escape-plan`): Multi-modal rail, bus, metro, cab, auto, and waiting-hall recovery options.
-- **PNR Assistant** (`/pnr`) & **Refund Assistant** (`/refund`): 10-digit PNR format check, linked vs separate ticket rules, 3-hour TDR countdown timer, and TDR filing checklist.
-- **Night Safety** (`/night-safety`) & **Delay History** (`/delay-history`): Late-night arrival (`22:00–05:00`) guidance with `139` / `112` helplines and Recharts winter fog corridor charts.
+- **Connection-First Math**: Evaluates `slack = (B_dep + B_delay) - (A_arr + A_delay + personal_transfer)`.
+- **Honest Uncertainty**: Never guesses safety from stale telemetry—data older than **15 minutes** switches to **`UNCERTAIN`** with last known state and data age.
+- **Suspicious Jump Protection**: Sudden `30+ min` delay drops (e.g., `40m → 0m` near fog belts) hold **`RISKY`** with an **`UNVERIFIED`** flag until confirmed.
+- **Smart Alerting**: Emits bilingual (English + Hindi) alerts only on state change with a **10-minute cooldown**.
 
 ---
 
-## Tech Stack
+## AWS Serverless Architecture
 
-- **Frontend**: React 19, TypeScript, Vite 8, Tailwind CSS v4 (`@tailwindcss/vite`), React Router v7
-- **State Management**: Zustand v5 (`persist` middleware to `localStorage`)
-- **3D Visualization**: `@react-three/fiber`, `@react-three/drei`, `three`
-- **Charts & Icons**: `recharts`, `lucide-react`
-- **Testing**: `vitest`
+```mermaid
+flowchart TB
+    subgraph Client["Frontend (React 19 + Vite + 3D Train Twin)"]
+        UI["AWS Amplify / Vite SPA (:3000)"]
+    end
+
+    subgraph API["API Gateway HTTP API / Local Gateway (:4000)"]
+        GW["HTTP Endpoints (/trips, /trains, /planb, /escape, /pnr, /share, /alerts, /admin)"]
+    end
+
+    subgraph Lambdas["AWS Lambda Microservices (backend/src/lambdas/)"]
+        L1["createTrip & tripManagement"]
+        L2["getStatus & getTrainInfo"]
+        L3["planB & escapePlan"]
+        L4["pnrLookup & shareView"]
+        L5["predictDelay (SageMaker)"]
+        L6["pollTrains (Adaptive Poller)"]
+    end
+
+    subgraph Data["Storage & External APIs"]
+        DDB[("Amazon DynamoDB\n(6 Tables)")]
+        RR["RailRadar Live API\n(/live, /trains/between, /pnr)"]
+        ORS["OpenRouteService\n(Road Distance)"]
+    end
+
+    subgraph Async["Background Monitoring & AI"]
+        EB["EventBridge Scheduler\n(rate: 5 minutes)"]
+        SNS["Amazon SNS\n(Email Alerts)"]
+        SM["Amazon SageMaker\n(Fog Delay Prediction & Plan B Summary)"]
+    end
+
+    UI <--> GW
+    GW --> L1 & L2 & L3 & L4 & L5
+    EB --> L6
+    L1 & L2 & L3 & L5 & L6 <--> DDB
+    L2 & L3 & L4 & L6 --> RR
+    L3 --> ORS
+    L3 & L5 --> SM
+    L1 -- "sns:Subscribe" --> SNS
+    L6 -- "sns:Publish" --> SNS
+```
+
+---
+
+## Background Polling & Risk Workflow
+
+```mermaid
+flowchart TD
+    A["EventBridge wakes pollTrains"] --> B{"Trip muted?"}
+    B -- Yes --> Z["Skip trip"]
+    B -- No --> C["Fetch Train A & B via RailRadar / 3-min DynamoDB Cache"]
+    C --> D{"Data age <= 15 min?"}
+    D -- No --> E["State = UNCERTAIN\n(Keep last known state + age)"]
+    D -- Yes --> F{"Delay dropped >= 30 min?"}
+    F -- Yes --> G["Hold RISKY + flag UNVERIFIED"]
+    F -- No --> H["Compute slack = B_dep - (A_arr + A_delay + transfer)"]
+    H --> I{"slack >= margin (20/30m)?"}
+    I -- Yes --> J["SAFE (Green)"]
+    I -- "0 <= slack < margin" --> K["RISKY (Amber) / TIGHT if < 5m"]
+    I -- "slack < 0" --> L["MISSED (Red) -> Rank Plan B & Escape"]
+    J & K & L & E & G --> M{"State changed & 10m cooldown passed?"}
+    M -- Yes --> N["Publish EN/HI Alert to SNS + AlertLog\nRecord DelayHistory"]
+    M -- No --> O["Save reading & wait for next poll"]
+```
+
+---
+
+## Core Risk States
+
+| State | Rule | 3D Train Twin & UI Behaviour |
+| :--- | :--- | :--- |
+| **SAFE** | `slack >= safe_margin` (`20m`, or `30m` in Dec–Jan) | Green train, smooth glide, clear sky |
+| **RISKY** | `0 <= slack < safe_margin` (`TIGHT` if `slack < 5m`) | Amber train, light fog, decision deadline ring |
+| **MISSED** | `slack < 0` or Train B cancelled | Red train halted, auto-surfaces Plan B & Escape Plan |
+| **UNCERTAIN** | Data older than `15 min` or missing | Grey frozen train, shows data age & last known state |
+| **UNVERIFIED** | Delay drops `>= 30 min` in one reading | Holds `RISKY` until a second reading confirms |
+
+---
+
+## Microservices & API Endpoints
+
+| Method & Path | Lambda Handler | Purpose |
+| :--- | :--- | :--- |
+| `GET /health` | `server.ts` | Health, RailRadar key, DynamoDB status |
+| `GET /stations?q=` | `tripManagement.ts` | Station code & name autocomplete |
+| `GET /trains/:trainNumber` | `getTrainInfo.ts` | Live train timetable & platforms from RailRadar |
+| `POST /trips` | `createTrip.ts` | Create trip, generate `share_token`, subscribe SNS email |
+| `GET /trips/:id/status` | `getStatus.ts` | Compute live `state`, `tight`, `unverified`, `slack_min`, `decision_deadline` |
+| `PATCH /trips/:id` | `tripManagement.ts` | Update `transfer_min`, `safe_margin`, `profile`, `muted` |
+| `DELETE /trips/:id` | `tripManagement.ts` | Delete trip |
+| `GET /trips/:id/planb` | `planB.ts` | Ranked direct trains from RailRadar `/trains/between` + AI summary |
+| `GET /trips/:id/escape` | `escapePlan.ts` | Cab, bus, and waiting-room options with `Estimated` fares |
+| `GET /trips/:id/predict` | `predictDelay.ts` | Amazon SageMaker / `DelayHistory` fog delay prediction |
+| `POST /pnr` | `pnrLookup.ts` | Live RailRadar PNR lookup with mock fallback (no names stored) |
+| `GET /share/:token` | `shareView.ts` | Read-only family pickup view (never exposes `email` or `pnr`) |
+| `GET /alerts` & `POST /alerts/:id/read` | `tripManagement.ts` | List and acknowledge state-change alerts |
+| `POST /admin/simulate` | `simulate.ts` | Trigger scripted fog scenarios (`ON_TIME`, `RISKY_30`, `MISSED_55`, `DATA_GAP`, `SUDDEN_JUMP`) |
+| `POST /admin/poll` | `pollTrains.ts` | Manually trigger background `pollTrains` cycle |
+
+---
+
+## Quick Start (Local Development — $0 AWS Credits)
+
+### 1. Prerequisites
+- **Node.js 20+**
+- **Docker** (for local DynamoDB)
+- **AWS SAM CLI** (optional, for SAM build/deploy)
+
+### 2. Install & Configure
+```powershell
+npm install --legacy-peer-deps
+```
+Create a `.env` file in the project root (never commit `.env`):
+```env
+RAILRADAR_API_KEY=your_railradar_api_key
+RAILRADAR_BASE_URL=https://api.railradar.in/v1
+DYNAMODB_ENDPOINT=http://localhost:8000
+AWS_REGION=ap-south-1
+DATA_ADAPTER_MODE=HYBRID
+VITE_API_BASE_URL=http://localhost:4000
+```
+
+### 3. Start Services (3 Terminals)
+```powershell
+# Terminal 1: Local DynamoDB (port 8000)
+docker compose up -d
+
+# Terminal 2: Local Lambda API Gateway (port 4000, auto-creates 6 DynamoDB tables)
+npm run dev:api
+
+# Terminal 3: React + 3D Frontend (port 3000)
+npm run dev
+```
+Open **http://localhost:3000** in your browser.
+
+---
+
+## Testing & Verification
+
+```powershell
+# Run all 27 Vitest unit tests (connection math, smart alerts, Plan B, winter buffer, pickup)
+npm test
+
+# Build frontend production bundle
+npm run build
+
+# Bundle all 12 AWS Lambda handlers into backend/dist/lambdas/
+npm run build:backend
+
+# End-to-end API smoke test (requires backend running on :4000)
+python scripts/smoke_local.py
+```
+
+---
+
+## Deploying to AWS (SAM CLI + Amplify)
+
+```powershell
+# 1. Bundle Lambdas and build SAM stack
+npm run build:backend
+sam validate --region ap-south-1
+sam build
+
+# 2. Deploy API Gateway, 9 Lambdas, 6 DynamoDB Tables, EventBridge, and SNS
+sam deploy --guided --region ap-south-1
+```
+- Copy the **`ApiUrl`** from the `sam deploy` outputs.
+- In **AWS Amplify**, connect this GitHub repo, set `VITE_API_BASE_URL=<ApiUrl>`, and deploy `dist/`.
 
 ---
 
 ## Project Structure
 
 ```text
-fog-mode/
+Sukhad_Yatra/
+├── backend/src/
+│   ├── lambdas/          # Microservice Lambda handlers (createTrip, getStatus, planB, escapePlan, predictDelay, pollTrains, etc.)
+│   ├── shared/           # dynamoClient (with auto-table setup), connectionLogic, railRadarAdapter
+│   └── server.ts         # Local Express API Gateway (:4000) + local EventBridge poller
 ├── src/
-│   ├── components/         # RiskStatus, DataFreshnessIndicator, PlanBCard, SmartAlertToast, TrainTwin3D, AdminFogSimulator, Layout/AppShell, etc.
-│   ├── data/               # Mock trains, Plan B timetable, escape options, 5-scenario & 8-scenario simulations
-│   ├── hooks/              # useTranslation
-│   ├── i18n/               # Translations & bilingual English/Hindi state explanations
-│   ├── pages/              # Route pages (Home, AddConnection, ConnectionProtection, PlanB, LiveAlerts, PickupMode, etc.)
-│   ├── services/           # alertService (SSE-ready), pickupApiService (mock sanitized shares)
-│   ├── store/              # Zustand store (useFogModeStore)
-│   ├── three/              # Three.js station & coach diorama builders
-│   ├── types/              # TypeScript domain interfaces
-│   └── utils/              # connectionEngine (risk calculation, freshness, midnight crossing, validation)
-├── tests/                  # Vitest unit tests (27 tests across 3 suites)
-├── backend/                # Express backend scaffold (routes, controllers, services, middleware)
-├── database/               # SQL schema migrations & mock train seeds
-├── deployment/             # Provider-agnostic Docker & Nginx SPA templates
-├── docs/                   # Architecture documentation
-├── public/                 # Static assets
-├── .env.example            # Environment variable template (GEMINI_API_KEY, APP_URL)
-├── package.json
-└── vite.config.ts
+│   ├── components/       # RiskStatus, TrainTwin3D, TrainTwin3DCanvas, PlanBCard, SmartAlertToast, AppShell
+│   ├── pages/            # AddConnection, ConnectionProtection, PlanB, EscapePlan, PickupMode, FogReplay, etc.
+│   ├── services/         # fogApiClient, alertService, pickupApiService
+│   ├── store/            # Zustand store (useFogModeStore)
+│   ├── i18n/             # Bilingual EN/HI + 10 Indian languages
+│   └── utils/            # connectionEngine.ts
+├── tests/                # 27 Vitest unit tests
+├── scripts/              # smoke_local.py E2E verification
+├── docs/                 # STATUS.md, API.md, DEPLOY.md, architecture.md
+├── template.yaml         # AWS SAM infrastructure template
+└── docker-compose.yml    # Local DynamoDB container
 ```
 
 ---
 
-## Getting Started (Local Development)
-
-### Prerequisites
-- **Node.js** `20+` (tested on `v22.16.0`) and **npm**
-
-### 1. Install Dependencies
-```bash
-npm install --legacy-peer-deps
-```
-*(Note: `--legacy-peer-deps` handles the optional `esbuild` peer range in `vite@8` while preserving the original `package.json` dependency versions. If building with Vite after a fresh `npm install`, ensure `react-is` is present if `recharts` requires it: `npm install react-is@19.3.1 --no-save --legacy-peer-deps`.)*
-
-### 2. Run the Development Server
-```bash
-npm run dev
-```
-Open **http://localhost:3000** in your browser.
-
-### 3. Run Tests, Type-Check & Production Build
-```bash
-npm test          # Runs 27 Vitest unit tests across tests/
-npm run lint      # Runs tsc --noEmit
-npm run build     # Builds production bundle into dist/
-npm run preview   # Previews the production build locally
-```
-
----
-
-## Architecture & Data Honesty Notes
-
-- **Client-First Mock Mode**: Train schedules, running status updates, Plan B timetables, alert streams, and `/share/:token` pickup snapshots currently use deterministic mock data and browser persistence (`localStorage`) so the full workflow works locally without external railway APIs or cloud accounts.
-- **Zero Fake Live Claims**: Missing delay values (`null`/`undefined`), missing timestamps, API errors, or readings older than `15` minutes automatically display `UNCERTAIN` and are explicitly marked as **not live**.
-- **No Cloud Lock-In**: `backend/`, `database/`, and `deployment/` scaffolds are included for upcoming Express + PostgreSQL + Gemini server-side integration without AWS-specific dependencies.
+## Security & Privacy
+- **No passenger names or phone numbers** are stored anywhere.
+- **Read-only Pickup Share (`/p/:token` & `/share/:token`)** strictly strips `email` and `pnr`.
+- **No secrets in Git**: `.env`, `.aws-sam/`, and `backend/dist/` are excluded via `.gitignore`.
+- **Admin protection**: `/admin/*` endpoints support `x-admin-key` when `ADMIN_API_KEY` is configured.
