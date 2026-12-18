@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --bg-canvas: #EEF0F3;
+    --bg-card: #FFFFFF;
+    --bg-slot: #F6F4F0;
+    --primary-coral: #F06A54;
+    --primary-coral-hover: #E05943;
+    --header-coral: #EB5E4C;
+    --header-amber: #F39848;
+    --coral-tint: #FDF0ED;
+    --link-blue: #1E73BE;
+    --safe-green: #1D8A4E;
+    --risk-orange: #E07A22;
+    --missed-red: #D93829;
+  }
+
+  html,
+  body {
+    background-color: #EEF0F3;
+    color: #1E2022;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #EEF0F3;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #C8CDD5;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #9EA5B0;
+}

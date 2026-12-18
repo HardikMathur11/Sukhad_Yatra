@@ -1,0 +1,6 @@
+{
+  "name": "Fog Mode",
+  "description": "An intelligent connection-protection assistant for Indian train travellers. Never miss your next train.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

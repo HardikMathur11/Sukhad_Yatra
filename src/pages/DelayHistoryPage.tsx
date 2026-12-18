@@ -1,0 +1,112 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { DataSourceTag } from '../components/DataSourceTag';
+import { DELAY_HISTORY_DATA } from '../data/railwayReference';
+import { useTranslation } from '../hooks/useTranslation';
+
+export const DelayHistoryPage: React.FC = () => {
+  const { t } = useTranslation();
+  const [season, setSeason] = useState<'ALL' | 'PEAK_FOG'>('ALL');
+
+  const monthlyData = useMemo(() => {
+    if (season === 'PEAK_FOG') {
+      return DELAY_HISTORY_DATA.monthlyTrend.filter((m) =>
+        ['Dec', 'Jan', 'Feb'].includes(m.month)
+      );
+    }
+    return DELAY_HISTORY_DATA.monthlyTrend;
+  }, [season]);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 text-xs text-[#757982]">
+            <DataSourceTag source="HISTORICAL" label="Historical Reference Dataset (Not Live)" />
+          </div>
+          <h1 className="text-2xl font-bold text-[#1E2022] mt-1">
+            {t.features.delayHistory.title}
+          </h1>
+          <p className="text-sm text-[#757982] mt-1">
+            Reference winter fog delay patterns across major Indian railway corridors.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-1 p-1 bg-white border border-[#E3E5EA] rounded-lg self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setSeason('ALL')}
+            className={`px-3 py-1.5 min-h-[36px] rounded-md text-xs font-semibold cursor-pointer ${
+              season === 'ALL' ? 'bg-[#F06A54] text-white' : 'text-[#52565E]'
+            }`}
+          >
+            Oct – Mar
+          </button>
+          <button
+            type="button"
+            onClick={() => setSeason('PEAK_FOG')}
+            className={`px-3 py-1.5 min-h-[36px] rounded-md text-xs font-semibold cursor-pointer ${
+              season === 'PEAK_FOG' ? 'bg-[#F06A54] text-white' : 'text-[#52565E]'
+            }`}
+          >
+            Peak Fog (Dec–Feb)
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-white border border-[#E3E5EA] shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-5">
+          <h2 className="text-sm font-bold text-[#1E2022] mb-4">
+            Monthly Fog Delay vs Safe Connection Rate
+          </h2>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={monthlyData} margin={{ top: 10, right: 12, left: -12, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E3E5EA" vertical={false} />
+                <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#757982' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 12, fill: '#757982' }} axisLine={false} tickLine={false} />
+                <Tooltip contentStyle={{ borderRadius: '8px', borderColor: '#E3E5EA', fontSize: '12px' }} />
+                <Legend wrapperStyle={{ fontSize: '12px' }} />
+                <Line type="monotone" dataKey="avgDelay" name="Avg Delay (mins)" stroke="#EB5E4C" strokeWidth={2.2} />
+                <Line type="monotone" dataKey="safeRate" name="Safe Rate (%)" stroke="#1D8A4E" strokeWidth={2.2} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="bg-white border border-[#E3E5EA] shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-5">
+          <h2 className="text-sm font-bold text-[#1E2022] mb-4">
+            Corridor-Wise Delay Comparison (Annual vs Fog Season)
+          </h2>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={DELAY_HISTORY_DATA.corridors}
+                margin={{ top: 10, right: 12, left: -12, bottom: 0 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="#E3E5EA" vertical={false} />
+                <XAxis dataKey="corridor" tick={{ fontSize: 10, fill: '#757982' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 12, fill: '#757982' }} axisLine={false} tickLine={false} unit="m" />
+                <Tooltip contentStyle={{ borderRadius: '8px', borderColor: '#E3E5EA', fontSize: '12px' }} />
+                <Legend wrapperStyle={{ fontSize: '12px' }} />
+                <Bar dataKey="avgDelay" name="Annual Avg (m)" fill="#1E73BE" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="fogDelayAvg" name="Fog Avg (m)" fill="#EB5E4C" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
