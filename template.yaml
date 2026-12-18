@@ -141,6 +141,19 @@ Resources:
       TopicName: FogMode-Alerts
 
   # --- Microservice Lambda Functions ---
+  GetTrainInfoFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/dist/
+      Handler: lambdas/getTrainInfo.handler
+      Events:
+        GetTrainInfoApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogModeApi
+            Path: /trains/{trainNumber}
+            Method: GET
+
   CreateTripFunction:
     Type: AWS::Serverless::Function
     Properties:
