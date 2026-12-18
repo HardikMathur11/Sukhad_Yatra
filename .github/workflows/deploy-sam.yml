@@ -1,14 +1,6 @@
 name: Deploy Fog Mode Backend (AWS SAM)
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'backend/**'
-      - 'template.yaml'
-      - 'package.json'
-      - '.github/workflows/deploy-sam.yml'
   workflow_dispatch:
 
 jobs:
