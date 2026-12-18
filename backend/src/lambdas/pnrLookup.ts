@@ -1,3 +1,4 @@
+import { fetchRailRadarJson, getRailRadarKeys } from '../shared/railRadarAdapter';
 import { ApiGatewayEvent, jsonResponse, parseBody } from './httpHelpers';
 
 const MOCK_PNR_TABLE: Record<string, any> = {
@@ -24,19 +25,11 @@ const MOCK_PNR_TABLE: Record<string, any> = {
 };
 
 async function fetchPnrFromRailRadar(pnr: string): Promise<any | null> {
-  const apiKey = process.env.RAILRADAR_API_KEY;
-  if (!apiKey || process.env.DATA_ADAPTER_MODE === 'SIMULATED') return null;
+  if (getRailRadarKeys().length === 0 || process.env.DATA_ADAPTER_MODE === 'SIMULATED') return null;
 
   try {
-    const res = await fetch(`https://api.railradar.in/v1/pnr/${encodeURIComponent(pnr)}`, {
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        Accept: 'application/json',
-      },
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!res.ok) return null;
-    const json: any = await res.json();
+    const json: any = await fetchRailRadarJson(`/pnr/${encodeURIComponent(pnr)}`);
+    if (!json) return null;
     const d = json?.data ?? json;
     if (!d || (!d.trainNumber && !d.train_number && !d.trainNo)) return null;
 

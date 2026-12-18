@@ -1,7 +1,7 @@
 import { SageMakerRuntimeClient, InvokeEndpointCommand } from '@aws-sdk/client-sagemaker-runtime';
 import { dbGet, dbPut, TABLES } from '../shared/dynamoClient';
 import { formatMinutesToHHMM } from '../shared/connectionLogic';
-import { fetchTrainStatus } from '../shared/railRadarAdapter';
+import { fetchRailRadarJson, fetchTrainStatus, getRailRadarKeys } from '../shared/railRadarAdapter';
 import { ApiGatewayEvent, jsonResponse } from './httpHelpers';
 
 const sagemaker = new SageMakerRuntimeClient({
@@ -66,18 +66,13 @@ async function fetchTimetableTrains(
     return cached.trains;
   }
 
-  const apiKey = process.env.RAILRADAR_API_KEY;
-  if (!apiKey || process.env.DATA_ADAPTER_MODE === 'SIMULATED') return null;
+  if (getRailRadarKeys().length === 0 || process.env.DATA_ADAPTER_MODE === 'SIMULATED') return null;
 
   try {
-    const baseUrl = (process.env.RAILRADAR_BASE_URL || 'https://api.railradar.in/v1').replace(/\/$/, '');
-    const url = `${baseUrl}/trains/between/${encodeURIComponent(fromCode)}/${encodeURIComponent(toCode)}`;
-    const res = await fetch(url, {
-      headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!res.ok) return null;
-    const json: any = await res.json();
+    const json: any = await fetchRailRadarJson(
+      `/trains/between/${encodeURIComponent(fromCode)}/${encodeURIComponent(toCode)}`
+    );
+    if (!json) return null;
     const list = Array.isArray(json?.data?.trains)
       ? json.data.trains
       : Array.isArray(json?.data)

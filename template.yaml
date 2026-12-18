@@ -17,7 +17,8 @@ Globals:
         FARE_RULES_TABLE: !Ref FareRulesTable
         ALERTS_TOPIC_ARN: !Ref FogModeAlertsTopic
         RAILRADAR_API_KEY: !Ref RailRadarApiKey
-        RAILRADAR_BASE_URL: https://railradar.in/api/v1
+        RAILRADAR_API_KEYS: !Ref RailRadarApiKeys
+        RAILRADAR_BASE_URL: https://api.railradar.in/v1
         DATA_ADAPTER_MODE: HYBRID
 
 Parameters:
@@ -25,7 +26,12 @@ Parameters:
     Type: String
     NoEcho: true
     Default: ''
-    Description: RailRadar API key (stored in Secrets Manager / Parameter Store in prod)
+    Description: Primary RailRadar API key
+  RailRadarApiKeys:
+    Type: String
+    NoEcho: true
+    Default: ''
+    Description: Optional comma-separated fallback RailRadar API keys (up to 4)
 
 Resources:
   FogModeApi:

@@ -96,6 +96,47 @@ function buildSimulatedStatus(
   }
 }
 
+export function getRailRadarKeys(): string[] {
+  const multi = process.env.RAILRADAR_API_KEYS || '';
+  const single = process.env.RAILRADAR_API_KEY || '';
+  const keys = [...multi.split(','), ...single.split(',')]
+    .map((k) => k.trim())
+    .filter(Boolean);
+  return Array.from(new Set(keys));
+}
+
+export async function fetchRailRadarJson(pathWithQuery: string): Promise<any | null> {
+  const keys = getRailRadarKeys();
+  if (keys.length === 0) return null;
+  const baseUrl = (process.env.RAILRADAR_BASE_URL || 'https://api.railradar.in/v1').replace(
+    /\/$/,
+    ''
+  );
+  const url = `${baseUrl}${pathWithQuery.startsWith('/') ? pathWithQuery : `/${pathWithQuery}`}`;
+
+  for (const key of keys) {
+    try {
+      const response = await fetch(url, {
+        headers: {
+          Authorization: `Bearer ${key}`,
+          Accept: 'application/json',
+        },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (response.ok) {
+        return await response.json();
+      }
+      // On 401/403/429 (quota exhausted or invalid key), try the next fallback key
+      if ([401, 403, 429].includes(response.status)) {
+        continue;
+      }
+    } catch {
+      // Network/timeout error: try next key
+    }
+  }
+  return null;
+}
+
 export async function fetchTrainStatus(
   trainNumber: string,
   journeyDate: string,
@@ -132,62 +173,49 @@ export async function fetchTrainStatus(
     return { ...cached, source: 'DYNAMODB_CACHE' };
   }
 
-  // 3. Call RailRadar Live API
-  const apiKey = process.env.RAILRADAR_API_KEY;
-  const baseUrl = (process.env.RAILRADAR_BASE_URL || 'https://api.railradar.in/v1').replace(
-    /\/$/,
-    ''
-  );
+  // 3. Call RailRadar Live API with automatic multi-key fallback
+  if (getRailRadarKeys().length > 0 && process.env.DATA_ADAPTER_MODE !== 'SIMULATED') {
+    const json = await fetchRailRadarJson(
+      `/trains/${encodeURIComponent(trainNumber)}/live?journeyDate=${encodeURIComponent(journeyDate)}`
+    );
+    if (json) {
+      const data = json?.data ?? json;
+      const delayMinutes = Number(
+        data?.delayMinutes ?? data?.delay ?? data?.lateByMinutes ?? 0
+      );
+      const normalized: NormalizedTrainStatus = {
+        trainNumber,
+        journeyDate,
+        delayMinutes: Number.isFinite(delayMinutes) ? delayMinutes : 0,
+        lastStation: String(
+          data?.currentLocation?.stationName ??
+            data?.currentStationName ??
+            data?.lastStation ??
+            'En route'
+        ),
+        platform: String(
+          data?.currentLocation?.platform ?? data?.platform ?? data?.expectedPlatform ?? 'TBD'
+        ),
+        cancelled: Boolean(data?.cancelled ?? data?.isCancelled ?? false),
+        lastUpdatedIso:
+          data?.status === 'not-started'
+            ? new Date().toISOString()
+            : (data?.lastUpdatedAt ?? data?.lastUpdated ?? new Date().toISOString()),
+        source: 'RAILRADAR_LIVE',
+        raw: data,
+      };
 
-  if (apiKey && process.env.DATA_ADAPTER_MODE !== 'SIMULATED') {
-    try {
-      const url = `${baseUrl}/trains/${encodeURIComponent(trainNumber)}/live?journeyDate=${encodeURIComponent(journeyDate)}`;
-      const response = await fetch(url, {
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          Accept: 'application/json',
+      await dbPut(
+        TABLES.TRAIN_STATUS,
+        {
+          train_date: cacheKey,
+          ...normalized,
+          ttl: nowSec + 180,
         },
-        signal: AbortSignal.timeout(8000),
-      });
+        ['train_date']
+      );
 
-      if (response.ok) {
-        const json: any = await response.json();
-        const data = json?.data ?? json;
-        const delayMinutes = Number(
-          data?.delayMinutes ?? data?.delay ?? data?.lateByMinutes ?? 0
-        );
-        const normalized: NormalizedTrainStatus = {
-          trainNumber,
-          journeyDate,
-          delayMinutes: Number.isFinite(delayMinutes) ? delayMinutes : 0,
-          lastStation: String(
-            data?.currentLocation?.stationName ?? data?.currentStationName ?? data?.lastStation ?? 'En route'
-          ),
-          platform: String(data?.currentLocation?.platform ?? data?.platform ?? data?.expectedPlatform ?? 'TBD'),
-          cancelled: Boolean(data?.cancelled ?? data?.isCancelled ?? false),
-          // If RailRadar confirms the train hasn't started yet (not-started), treat the check as fresh now
-          lastUpdatedIso:
-            data?.status === 'not-started'
-              ? new Date().toISOString()
-              : (data?.lastUpdatedAt ?? data?.lastUpdated ?? new Date().toISOString()),
-          source: 'RAILRADAR_LIVE',
-          raw: data,
-        };
-
-        await dbPut(
-          TABLES.TRAIN_STATUS,
-          {
-            train_date: cacheKey,
-            ...normalized,
-            ttl: nowSec + 180,
-          },
-          ['train_date']
-        );
-
-        return normalized;
-      }
-    } catch {
-      // Fall through to safe fallback if RailRadar is unreachable or rate-limited
+      return normalized;
     }
   }
 

@@ -9,3 +9,4 @@ coverage/
 .aistudio/
 .aws-sam/
 backend/dist/
+samconfig.toml
