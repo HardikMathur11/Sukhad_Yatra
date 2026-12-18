@@ -3,81 +3,90 @@ import { useNavigate } from 'react-router-dom';
 import {
   Bus,
   Car,
-  CheckCircle2,
   Compass,
   Info,
   Train,
   TrainFront,
 } from 'lucide-react';
 import { DataSourceTag } from '../components/DataSourceTag';
-import { EmptyConnectionState } from '../components/EmptyConnectionState';
-import { buildPlanBForJourney } from '../data/railwayReference';
+import { PlanBCard } from '../components/PlanBCard';
+import { RiskStatus } from '../components/RiskStatus';
+import { buildPlanBForJourney, MOCK_MONITORED_JOURNEY } from '../data/railwayReference';
 import { useTranslation } from '../hooks/useTranslation';
 import { useFogModeStore } from '../store/useFogModeStore';
 import { evaluateConnection } from '../utils/connectionEngine';
 
-type SortFilter = 'lowestWait' | 'earliest' | 'fastest';
+type SortFilter = 'earliestArrival' | 'earliest' | 'lowestWait' | 'fastest';
 
 export const PlanBPage: React.FC = () => {
   const navigate = useNavigate();
   const { journeys, activeJourneyId } = useFogModeStore();
-  const { t } = useTranslation();
-  const [sortBy, setSortBy] = useState<SortFilter>('lowestWait');
+  const { t, lang } = useTranslation();
+  const [sortBy, setSortBy] = useState<SortFilter>('earliestArrival');
 
-  const journey =
+  const savedJourney =
     journeys.find((j) => j.id === activeJourneyId) ?? journeys[0] ?? null;
 
-  const evalRes = journey ? evaluateConnection(journey) : null;
+  // Use mock MISSED journey fallback when no trip is saved yet so Plan B can be explored right away
+  const journey = savedJourney ?? {
+    ...MOCK_MONITORED_JOURNEY,
+    trainA: {
+      ...MOCK_MONITORED_JOURNEY.trainA,
+      expectedDelayMinutes: 45,
+      runningStatus: 'DELAYED' as const,
+    },
+  };
+
+  const evalRes = evaluateConnection(journey);
 
   const planData = useMemo(() => {
-    if (!journey || !evalRes) return null;
-    return buildPlanBForJourney(journey, evalRes.predictedArrivalA);
-  }, [journey, evalRes]);
+    return buildPlanBForJourney(
+      journey,
+      evalRes.predictedArrivalA,
+      evalRes.requiredTransferTotalMinutes
+    );
+  }, [journey, evalRes.predictedArrivalA, evalRes.requiredTransferTotalMinutes]);
 
   const sortedTrains = useMemo(() => {
-    if (!planData) return [];
     const valid = planData.availableTrains.filter((tr) => tr.runningStatus !== 'CANCELLED');
     return [...valid].sort((a, b) => {
+      if (sortBy === 'earliestArrival') {
+        return a.arrivalOffsetMinutes - b.arrivalOffsetMinutes;
+      }
       if (sortBy === 'lowestWait') return a.waitingMinutes - b.waitingMinutes;
       if (sortBy === 'earliest') return a.departureTime.localeCompare(b.departureTime);
       return a.travelDurationMinutes - b.travelDurationMinutes;
     });
   }, [planData, sortBy]);
 
-  if (!journey || !evalRes || !planData) {
-    return (
-      <div className="space-y-6">
-        <h1 className="text-2xl font-bold text-[#1E2022]">{t.planB.title}</h1>
-        <EmptyConnectionState />
-      </div>
-    );
-  }
-
-  const mostSuitable =
-    sortedTrains.find((tr) => tr.isMostSuitable) ?? sortedTrains[0] ?? null;
+  const mostSuitable = sortedTrains[0] ?? null;
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs text-[#757982]">
+          <div className="flex items-center gap-2 text-xs text-[#757982] flex-wrap">
             <span>
               {journey.connectingStation} → {journey.trainB.toStation}
             </span>
             <span aria-hidden="true">·</span>
-            <DataSourceTag source="SCHEDULED" label="Reference Schedule Options" />
+            <span className="font-mono-tabular">{journey.journeyDate}</span>
+            <span aria-hidden="true">·</span>
+            <DataSourceTag source="SCHEDULED" label="Mock Timetable Data" />
+            <RiskStatus status={evalRes.status} lang={lang} size="sm" />
           </div>
           <h1 className="text-2xl font-bold text-[#1E2022] mt-1">{t.planB.title}</h1>
           <p className="text-sm text-[#757982] mt-1">{t.planB.subtitle}</p>
         </div>
 
-        {/* Filters: Fastest | Earliest departure | Lowest waiting time */}
-        <div className="flex items-center gap-1 p-1 rounded-lg bg-white border border-[#E3E5EA] self-start sm:self-auto">
+        {/* Filters: Earliest arrival (default) | Lowest waiting time | Earliest departure | Fastest */}
+        <div className="flex items-center gap-1 p-1 rounded-lg bg-white border border-[#E3E5EA] self-start sm:self-auto flex-wrap">
           {(
             [
-              { id: 'fastest', label: t.planB.fastest },
-              { id: 'earliest', label: t.planB.earliest },
+              { id: 'earliestArrival', label: t.planB.earliestArrival },
               { id: 'lowestWait', label: t.planB.lowestWait },
+              { id: 'earliest', label: t.planB.earliest },
+              { id: 'fastest', label: t.planB.fastest },
             ] as const
           ).map((f) => (
             <button
@@ -96,135 +105,74 @@ export const PlanBPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Notice: Cancelled trains excluded */}
+      {/* Notice: Criteria & Cancelled trains excluded */}
       <div className="p-3.5 rounded-lg bg-white border border-[#E3E5EA] flex items-center justify-between gap-3 flex-wrap text-xs text-[#52565E]">
         <span className="inline-flex items-center gap-2">
           <Info className="w-4 h-4 text-[#EB5E4C] shrink-0" />
-          <span>{t.planB.cancelledExcluded}</span>
+          <span>
+            {t.planB.cancelledExcluded}{' '}
+            {planData.cancelledTrains.length > 0 && (
+              <strong className="text-[#B8281B]">
+                ({planData.cancelledTrains.length} cancelled excluded:{' '}
+                {planData.cancelledTrains.map((c) => c.trainNumber).join(', ')})
+              </strong>
+            )}
+          </span>
         </span>
         <span className="font-mono-tabular text-[#1E73BE] font-semibold">
-          Train A {t.common.expected}: {evalRes.predictedArrivalA}
+          Arrives {evalRes.predictedArrivalA} + {evalRes.requiredTransferTotalMinutes}m transfer
         </span>
       </div>
 
-      {/* Most Suitable Option Highlight */}
-      {mostSuitable && (
-        <section className="bg-white border-2 border-[#EB5E4C] shadow-[0_1px_6px_rgba(235,94,76,0.12)] rounded-xl p-5 space-y-4">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#EB5E4C]">
-              <CheckCircle2 className="w-4 h-4 text-[#1D8A4E]" />
-              <span>{t.planB.mostSuitable}</span>
-            </span>
-            <span className="text-xs font-semibold text-[#1D8A4E]">
-              {mostSuitable.suitabilityLabel}
-            </span>
+      {/* Empty State if no qualifying train exists */}
+      {sortedTrains.length === 0 ? (
+        <section className="bg-white border border-[#E3E5EA] shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-8 text-center space-y-3">
+          <div className="w-12 h-12 rounded-xl bg-[#FDF0ED] border border-[#F5C6BD] text-[#EB5E4C] flex items-center justify-center mx-auto">
+            <Train className="w-6 h-6" />
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-center">
-            <div className="md:col-span-2">
-              <p className="text-lg font-bold text-[#1E2022]">
-                <span className="font-mono-tabular text-[#EB5E4C]">{mostSuitable.trainNumber}</span>{' '}
-                {mostSuitable.trainName}
-              </p>
-              <p className="text-xs text-[#757982] mt-1">
-                {mostSuitable.fromStation} → {mostSuitable.toStation}
-              </p>
-              <p className="text-xs text-[#1E2022] mt-2 font-medium">
-                {mostSuitable.suitabilityReason}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 text-xs font-mono-tabular">
-              <div>
-                <span className="text-[#757982] font-sans block">Departure</span>
-                <strong className="text-base text-[#1E2022]">{mostSuitable.departureTime}</strong>
-              </div>
-              <div>
-                <span className="text-[#757982] font-sans block">Arrival</span>
-                <strong className="text-base text-[#1E2022]">{mostSuitable.arrivalTime}</strong>
-              </div>
-              <div>
-                <span className="text-[#757982] font-sans block">Wait Time</span>
-                <strong className="text-[#EB5E4C]">{mostSuitable.waitingMinutes}m</strong>
-              </div>
-              <div>
-                <span className="text-[#757982] font-sans block">Est. Fare</span>
-                <strong className="text-[#1E2022]">{mostSuitable.estimatedFareInr ?? 'N/A'}</strong>
-              </div>
-            </div>
-
-            <div className="flex md:justify-end">
-              <button
-                type="button"
-                onClick={() => navigate('/escape-plan')}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-lg bg-[#F06A54] hover:bg-[#E05943] text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
-              >
-                <Compass className="w-3.5 h-3.5" />
-                <span>{t.features.escapePlan.title}</span>
-              </button>
-            </div>
+          <h2 className="text-lg font-bold text-[#1E2022]">{t.planB.emptyTitle}</h2>
+          <p className="text-sm text-[#757982] max-w-xl mx-auto leading-relaxed">
+            {t.planB.emptySubtitle}
+          </p>
+          <div className="pt-2 flex items-center justify-center gap-3 flex-wrap">
+            <button
+              type="button"
+              onClick={() => navigate('/escape-plan')}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-lg bg-[#F06A54] hover:bg-[#E05943] text-white text-xs font-semibold cursor-pointer"
+            >
+              <Compass className="w-4 h-4" />
+              <span>{t.features.escapePlan.title}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/refund')}
+              className="px-4 py-2.5 min-h-[42px] rounded-lg border border-[#E3E5EA] hover:bg-[#F6F4F0] text-xs font-semibold text-[#1E2022] cursor-pointer"
+            >
+              {t.features.refundAssistant.title}
+            </button>
           </div>
         </section>
+      ) : (
+        <div className="space-y-4">
+          {mostSuitable && (
+            <PlanBCard
+              option={mostSuitable}
+              rank={1}
+              highlight
+              actionLabel={t.features.escapePlan.title}
+              onSelectAction={() => navigate('/escape-plan')}
+            />
+          )}
+
+          {sortedTrains.length > 1 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {sortedTrains.slice(1).map((opt, idx) => (
+                <PlanBCard key={opt.id} option={opt} rank={idx + 2} />
+              ))}
+            </div>
+          )}
+        </div>
       )}
-
-      {/* Available Alternative Trains */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {sortedTrains.map((opt) => (
-          <article
-            key={opt.id}
-            className="bg-white border border-[#E3E5EA] shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-5 space-y-3"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <span className="inline-flex items-center gap-1 text-xs font-mono-tabular font-bold text-[#EB5E4C]">
-                  <Train className="w-3.5 h-3.5" />
-                  {opt.trainNumber}
-                </span>
-                <h2 className="text-sm font-bold text-[#1E2022] mt-0.5">{opt.trainName}</h2>
-              </div>
-              <span
-                className={`text-xs font-semibold ${
-                  opt.runningStatus === 'ON_TIME' ? 'text-[#1D8A4E]' : 'text-[#E07A22]'
-                }`}
-              >
-                {opt.runningStatus === 'ON_TIME'
-                  ? 'On Time'
-                  : `+${opt.expectedDelayMinutes}m ${t.common.delay}`}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 p-3 rounded-lg bg-[#F6F4F0] border border-[#E5E2DC] text-xs font-mono-tabular">
-              <div>
-                <span className="text-[#757982] font-sans block">Dep</span>
-                <strong className="text-[#1E2022]">{opt.departureTime}</strong>
-              </div>
-              <div>
-                <span className="text-[#757982] font-sans block">Arr</span>
-                <strong className="text-[#1E2022]">{opt.arrivalTime}</strong>
-              </div>
-              <div>
-                <span className="text-[#757982] font-sans block">Wait</span>
-                <strong className="text-[#EB5E4C]">{opt.waitingMinutes}m</strong>
-              </div>
-            </div>
-
-            <div className="text-xs space-y-1">
-              <div className="flex items-center justify-between text-[#52565E]">
-                <span>Suitability:</span>
-                <strong className="text-[#1E2022]">{opt.suitabilityLabel}</strong>
-              </div>
-              {opt.estimatedFareInr && (
-                <div className="flex items-center justify-between text-[#52565E]">
-                  <span>Est. Fare:</span>
-                  <strong className="font-mono-tabular text-[#1E2022]">
-                    {opt.estimatedFareInr}
-                  </strong>
-                </div>
-              )}
-            </div>
-          </article>
-        ))}
-      </div>
 
       {/* Alternative Bus & Road Transport Options */}
       <section className="space-y-3">

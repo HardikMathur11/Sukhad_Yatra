@@ -13,6 +13,7 @@ import { useTranslation } from '../../hooks/useTranslation';
 import { LANGUAGE_OPTIONS } from '../../i18n/translations';
 import { useFogModeStore } from '../../store/useFogModeStore';
 import { Language } from '../../types/fogMode';
+import { SmartAlertToast } from '../SmartAlertToast';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -143,6 +144,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               </button>
             </div>
           )}
+          {location.pathname !== '/alerts' && <SmartAlertToast />}
           {children}
         </div>
       </main>

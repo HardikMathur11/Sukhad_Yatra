@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
@@ -9,6 +9,7 @@ import {
   Compass,
   Edit3,
   Footprints,
+  Languages,
   MapPin,
   PlusCircle,
   RefreshCw,
@@ -20,10 +21,13 @@ import {
 } from 'lucide-react';
 import { DataFreshnessIndicator } from '../components/DataFreshnessIndicator';
 import { DataSourceTag } from '../components/DataSourceTag';
+import { PlanBCard } from '../components/PlanBCard';
 import { ProtectionPromiseSection } from '../components/ProtectionPromiseSection';
 import { RiskStatus } from '../components/RiskStatus';
-import { MOCK_MONITORED_JOURNEY } from '../data/railwayReference';
+import { buildPlanBForJourney, MOCK_MONITORED_JOURNEY } from '../data/railwayReference';
 import { useTranslation } from '../hooks/useTranslation';
+import { formatBilingualExplanation } from '../i18n/translations';
+import { buildSmartAlert } from '../services/alertService';
 import { useFogModeStore } from '../store/useFogModeStore';
 import { ConnectionJourney, ConnectionStatus, TransferProfileId } from '../types/fogMode';
 import {
@@ -56,8 +60,9 @@ export const ConnectionProtectionPage: React.FC = () => {
     setActiveJourney,
     addJourney,
     updateDelaysAndBuffers,
+    receiveAlert,
   } = useFogModeStore();
-  const { t, lang } = useTranslation();
+  const { t, lang, setLanguage } = useTranslation();
 
   const [mockJourney, setMockJourney] = useState<ConnectionJourney>(MOCK_MONITORED_JOURNEY);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
@@ -75,6 +80,16 @@ export const ConnectionProtectionPage: React.FC = () => {
 
   const evalRes = evaluateConnection(journey, nowMs);
   const meta = getStatusMeta(evalRes.status, lang);
+  const bilingual = formatBilingualExplanation(lang, evalRes, journey);
+
+  const missedPlanB = useMemo(() => {
+    if (evalRes.status !== 'MISSED') return null;
+    return buildPlanBForJourney(
+      journey,
+      evalRes.predictedArrivalA,
+      evalRes.requiredTransferTotalMinutes
+    );
+  }, [evalRes.status, evalRes.predictedArrivalA, evalRes.requiredTransferTotalMinutes, journey]);
 
   const handlePatch = (patch: {
     delayA?: number | null;
@@ -154,6 +169,15 @@ export const ConnectionProtectionPage: React.FC = () => {
       };
 
       const nextEval = evaluateConnection(next, currentNow);
+      if (nextEval.status !== prevEval.status) {
+        receiveAlert(
+          buildSmartAlert(next, nextEval, {
+            prevStatus: prevEval.status,
+            lang,
+            source: 'MOCK_LOCAL',
+          })
+        );
+      }
       return {
         ...next,
         lastKnownStatus: nextEval.status !== 'UNCERTAIN' ? nextEval.status : prevKnown,
@@ -214,6 +238,29 @@ export const ConnectionProtectionPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
+          {/* Quick English / Hindi Explanation Toggle */}
+          <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-white border border-[#E3E5EA]">
+            <Languages className="w-3.5 h-3.5 text-[#EB5E4C] ml-1.5" />
+            <button
+              type="button"
+              onClick={() => setLanguage('en')}
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${
+                lang === 'en' ? 'bg-[#F06A54] text-white' : 'text-[#52565E] hover:text-[#1E2022]'
+              }`}
+            >
+              English
+            </button>
+            <button
+              type="button"
+              onClick={() => setLanguage('hi')}
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${
+                lang === 'hi' ? 'bg-[#F06A54] text-white' : 'text-[#52565E] hover:text-[#1E2022]'
+              }`}
+            >
+              हिन्दी
+            </button>
+          </div>
+
           {journeys.length > 1 && savedJourney && (
             <select
               aria-label="Select Journey"
@@ -300,14 +347,14 @@ export const ConnectionProtectionPage: React.FC = () => {
           lang={lang}
         />
 
-        {/* Reusable RiskStatus Reason Card + Recovery Actions */}
+        {/* Reusable RiskStatus Reason Card (Bilingual English / Hindi) + Recovery Actions */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
           <div className="lg:col-span-2">
             <RiskStatus
               status={evalRes.status}
               lang={lang}
               variant="card"
-              subtitle={evalRes.reason}
+              subtitle={`${bilingual.detail} ${bilingual.nextAction}`}
               className="h-full"
             />
           </div>
@@ -728,6 +775,41 @@ export const ConnectionProtectionPage: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {/* Automatic Plan B Suggestions when connection is MISSED */}
+      {evalRes.status === 'MISSED' && missedPlanB && (
+        <section className="bg-white border border-[#E3E5EA] shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-5 sm:p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-bold text-[#1E2022]">{t.planB.title}</h2>
+              <p className="text-xs text-[#757982]">{t.planB.cancelledExcluded}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/plan-b')}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E73BE] hover:underline cursor-pointer"
+            >
+              <span>View all Plan B & road options</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {missedPlanB.availableTrains.length === 0 ? (
+            <div className="p-5 rounded-xl bg-[#F6F4F0] border border-[#E5E2DC] space-y-2 text-center">
+              <p className="text-sm font-bold text-[#1E2022]">{t.planB.emptyTitle}</p>
+              <p className="text-xs text-[#52565E]">{t.planB.emptySubtitle}</p>
+            </div>
+          ) : (
+            <PlanBCard
+              option={missedPlanB.availableTrains[0]}
+              rank={1}
+              highlight
+              actionLabel={t.protection.viewPlanB}
+              onSelectAction={() => navigate('/plan-b')}
+            />
+          )}
+        </section>
+      )}
 
       {/* Dedicated How Fog Mode Protects Your Connection Section */}
       <ProtectionPromiseSection

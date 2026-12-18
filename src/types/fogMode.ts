@@ -118,11 +118,15 @@ export interface AlertItem {
   journeyId: string;
   trainLabel: string;
   status: ConnectionStatus;
+  previousStatus?: ConnectionStatus;
   slackMinutes: number;
   delayMinutes: number;
   title: string;
   reason: string;
   nextAction: string;
+  decisionDeadline: string;
+  latestTrainUpdateTime: string;
+  source?: 'MOCK_LOCAL' | 'BACKEND_STREAM';
   timestamp: string;
   createdAtMs: number;
   read: boolean;
@@ -138,8 +142,11 @@ export interface PlanBOption {
   arrivalTime: string;
   expectedDelayMinutes: number;
   runningStatus: 'ON_TIME' | 'DELAYED' | 'CANCELLED';
+  cancellationStatus: 'NOT_CANCELLED' | 'CANCELLED';
+  operatingDays?: number[]; // 0 = Sun .. 6 = Sat (omit = daily)
   waitingMinutes: number;
   travelDurationMinutes: number;
+  arrivalOffsetMinutes: number; // total mins from 00:00 of travel date for earliest-arrival ranking
   estimatedFareInr?: string;
   suitabilityLabel: string;
   suitabilityReason: string;

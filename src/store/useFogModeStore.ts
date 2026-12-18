@@ -1,6 +1,10 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import {
+  buildSmartAlert,
+  shouldEmitStatusChangeAlert,
+} from '../services/alertService';
+import {
   AlertItem,
   AppSettings,
   ConnectionJourney,
@@ -47,6 +51,7 @@ interface FogModeStore {
   ) => void;
   markAlertRead: (alertId: string) => void;
   markAllAlertsRead: () => void;
+  receiveAlert: (alert: AlertItem) => void;
   clearAlerts: () => void;
   updateSettings: (patch: Partial<AppSettings>) => void;
   clearAllLocalData: () => void;
@@ -66,46 +71,16 @@ const DEFAULT_SETTINGS: AppSettings = {
 
 function buildAlertFromEvaluation(
   journey: ConnectionJourney,
+  existingAlerts: AlertItem[],
+  lang: Language,
   prevStatus?: ConnectionStatus
 ): AlertItem | null {
   if (!journey.inAppAlerts) return null;
   const evalRes = evaluateConnection(journey);
-  if (prevStatus && prevStatus === evalRes.status) return null;
-
-  const statusText =
-    evalRes.status === 'SAFE'
-      ? 'Connection is Safe'
-      : evalRes.status === 'RISKY'
-        ? 'Connection at Risk'
-        : evalRes.status === 'MISSED'
-          ? 'Connection Likely Missed'
-          : 'Connection Status Uncertain';
-
-  const reason = evalRes.reason;
-
-  const nextAction =
-    evalRes.status === 'SAFE'
-      ? 'Continue normal monitoring; share Pickup Mode link if needed.'
-      : evalRes.status === 'RISKY'
-        ? `Prepare luggage early and preview Plan B alternatives before ${evalRes.decisionDeadline}.`
-        : evalRes.status === 'MISSED'
-          ? 'Open Plan B or Escape Plan immediately and review Refund Assistant.'
-          : 'Verify official railway announcement at the junction.';
-
-  return {
-    id: `alert-${journey.id}-${Date.now()}`,
-    journeyId: journey.id,
-    trainLabel: `${journey.trainA.trainNumberOrName} → ${journey.trainB.trainNumberOrName}`,
-    status: evalRes.status,
-    slackMinutes: evalRes.availableSlackMinutes,
-    delayMinutes: journey.trainA.expectedDelayMinutes ?? 0,
-    title: `${journey.connectingStation}: ${statusText}`,
-    reason,
-    nextAction,
-    timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    createdAtMs: Date.now(),
-    read: false,
-  };
+  if (!shouldEmitStatusChangeAlert(journey.id, evalRes.status, existingAlerts, prevStatus)) {
+    return null;
+  }
+  return buildSmartAlert(journey, evalRes, { prevStatus, lang, source: 'MOCK_LOCAL' });
 }
 
 export const useFogModeStore = create<FogModeStore>()(
@@ -135,7 +110,11 @@ export const useFogModeStore = create<FogModeStore>()(
                 ? evalRes.status
                 : journey.lastKnownStatus,
           };
-          const initialAlert = buildAlertFromEvaluation(storedJourney);
+          const initialAlert = buildAlertFromEvaluation(
+            storedJourney,
+            state.alerts,
+            state.settings.language
+          );
           return {
             journeys: [storedJourney, ...state.journeys],
             activeJourneyId: storedJourney.id,
@@ -163,7 +142,12 @@ export const useFogModeStore = create<FogModeStore>()(
           const updated = nextJourneys.find((j) => j.id === journeyId);
           if (!updated) return { journeys: nextJourneys };
           const evalRes = evaluateConnection(updated);
-          const alert = buildAlertFromEvaluation(updated, prevStatus);
+          const alert = buildAlertFromEvaluation(
+            updated,
+            state.alerts,
+            state.settings.language,
+            prevStatus
+          );
           return {
             journeys: nextJourneys,
             alerts: alert ? [alert, ...state.alerts].slice(0, 50) : state.alerts,
@@ -284,7 +268,12 @@ export const useFogModeStore = create<FogModeStore>()(
           const updated = nextJourneys.find((j) => j.id === journeyId);
           if (!updated) return { journeys: nextJourneys };
           const evalRes = evaluateConnection(updated);
-          const alert = buildAlertFromEvaluation(updated, prevStatus);
+          const alert = buildAlertFromEvaluation(
+            updated,
+            state.alerts,
+            state.settings.language,
+            prevStatus
+          );
           return {
             journeys: nextJourneys,
             alerts: alert ? [alert, ...state.alerts].slice(0, 50) : state.alerts,
@@ -305,7 +294,29 @@ export const useFogModeStore = create<FogModeStore>()(
           alerts: state.alerts.map((a) => ({ ...a, read: true })),
         })),
 
-      clearAlerts: () => set({ alerts: [] }),
+      receiveAlert: (alert) =>
+        set((state) => {
+          const prevStatus = state.lastKnownStatusByJourney[alert.journeyId];
+          if (
+            !shouldEmitStatusChangeAlert(
+              alert.journeyId,
+              alert.status,
+              state.alerts,
+              prevStatus
+            )
+          ) {
+            return state;
+          }
+          return {
+            alerts: [alert, ...state.alerts].slice(0, 50),
+            lastKnownStatusByJourney: {
+              ...state.lastKnownStatusByJourney,
+              [alert.journeyId]: alert.status,
+            },
+          };
+        }),
+
+      clearAlerts: () => set({ alerts: [], lastKnownStatusByJourney: {} }),
 
       updateSettings: (patch) =>
         set((state) => ({

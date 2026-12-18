@@ -6,7 +6,11 @@ import {
   RoadOption,
   SimulationScenario,
 } from '../types/fogMode';
-import { formatMinutesToHHMM, parseTimeToMinutes } from '../utils/connectionEngine';
+import {
+  formatMinutesToHHMM,
+  parseTimeToMinutes,
+  stationsMatch,
+} from '../utils/connectionEngine';
 
 export const MOCK_TRAIN_SCHEDULES: MockTrainSchedule[] = [
   // Mock arriving trains (Train A)
@@ -155,98 +159,326 @@ export const INDIAN_STATION_SUGGESTIONS = [
   'Virangana Lakshmibai Jhansi (VGLJ)',
 ];
 
+export interface MockPlanBTimetableEntry {
+  id: string;
+  trainNumber: string;
+  trainName: string;
+  fromStation: string;
+  toStation: string;
+  departureTime: string; // HH:mm
+  travelDurationMinutes: number;
+  expectedDelayMinutes: number;
+  runningStatus: 'ON_TIME' | 'DELAYED' | 'CANCELLED';
+  operatingDays: number[]; // 0 = Sun .. 6 = Sat
+  estimatedFareInr: string;
+  note: string;
+}
+
+export const MOCK_PLAN_B_TIMETABLE: MockPlanBTimetableEntry[] = [
+  // New Delhi (NDLS) -> Mumbai Central (MMCT)
+  {
+    id: 'tt-12472',
+    trainNumber: '12472',
+    trainName: 'Swaraj Superfast Express',
+    fromStation: 'New Delhi (NDLS)',
+    toStation: 'Mumbai Central (MMCT)',
+    departureTime: '16:40',
+    travelDurationMinutes: 970,
+    expectedDelayMinutes: 0,
+    runningStatus: 'ON_TIME',
+    operatingDays: [0, 1, 2, 3, 4, 5, 6],
+    estimatedFareInr: '₹680 – ₹1,890',
+    note: 'Afternoon superfast corridor departure.',
+  },
+  {
+    id: 'tt-12954',
+    trainNumber: '12954',
+    trainName: 'August Kranti Tejas Rajdhani',
+    fromStation: 'New Delhi (NDLS)',
+    toStation: 'Mumbai Central (MMCT)',
+    departureTime: '17:25',
+    travelDurationMinutes: 980,
+    expectedDelayMinutes: 0,
+    runningStatus: 'ON_TIME',
+    operatingDays: [0, 1, 2, 3, 4, 5, 6],
+    estimatedFareInr: '₹2,150 – ₹3,950',
+    note: 'Daily Rajdhani reaching Mumbai Central earliest the next morning.',
+  },
+  {
+    id: 'tt-12926',
+    trainNumber: '12926',
+    trainName: 'Paschim Express (Fog Turnaround)',
+    fromStation: 'New Delhi (NDLS)',
+    toStation: 'Mumbai Central (MMCT)',
+    departureTime: '17:40',
+    travelDurationMinutes: 1120,
+    expectedDelayMinutes: 0,
+    runningStatus: 'CANCELLED',
+    operatingDays: [0, 1, 2, 3, 4, 5, 6],
+    estimatedFareInr: '₹590 – ₹1,540',
+    note: 'Cancelled due to incoming link rake delay.',
+  },
+  {
+    id: 'tt-12904',
+    trainNumber: '12904',
+    trainName: 'Golden Temple Mail',
+    fromStation: 'New Delhi (NDLS)',
+    toStation: 'Mumbai Central (MMCT)',
+    departureTime: '18:10',
+    travelDurationMinutes: 1140,
+    expectedDelayMinutes: 15,
+    runningStatus: 'DELAYED',
+    operatingDays: [0, 1, 2, 3, 4, 5, 6],
+    estimatedFareInr: '₹610 – ₹1,620',
+    note: 'Carrying +15m delay; still provides evening Western Railway coverage.',
+  },
+  {
+    id: 'tt-22210',
+    trainNumber: '22210',
+    trainName: 'Mumbai Central Duronto Express',
+    fromStation: 'New Delhi (NDLS)',
+    toStation: 'Mumbai Central (MMCT)',
+    departureTime: '22:15',
+    travelDurationMinutes: 940,
+    expectedDelayMinutes: 0,
+    runningStatus: 'ON_TIME',
+    operatingDays: [2, 6], // Tue & Sat
+    estimatedFareInr: '₹2,290 – ₹4,120',
+    note: 'Bi-weekly overnight Duronto (Tue & Sat only).',
+  },
+  {
+    id: 'tt-12908',
+    trainNumber: '12908',
+    trainName: 'Maharashtra Sampark Kranti',
+    fromStation: 'New Delhi (NDLS)',
+    toStation: 'Mumbai Central (MMCT)',
+    departureTime: '21:30',
+    travelDurationMinutes: 1080,
+    expectedDelayMinutes: 10,
+    runningStatus: 'DELAYED',
+    operatingDays: [0, 1, 2, 3, 4, 5, 6],
+    estimatedFareInr: '₹640 – ₹1,780',
+    note: 'Late-evening backup departure when afternoon trains are missed.',
+  },
+
+  // New Delhi (NDLS) -> Howrah Jn (HWH)
+  {
+    id: 'tt-12302',
+    trainNumber: '12302',
+    trainName: 'Howrah Rajdhani Express',
+    fromStation: 'New Delhi (NDLS)',
+    toStation: 'Howrah Jn (HWH)',
+    departureTime: '16:50',
+    travelDurationMinutes: 1020,
+    expectedDelayMinutes: 0,
+    runningStatus: 'ON_TIME',
+    operatingDays: [0, 1, 2, 3, 4, 5, 6],
+    estimatedFareInr: '₹2,350 – ₹4,250',
+    note: 'Fastest evening connection to Howrah.',
+  },
+  {
+    id: 'tt-12314',
+    trainNumber: '12314',
+    trainName: 'Sealdah Rajdhani Express',
+    fromStation: 'New Delhi (NDLS)',
+    toStation: 'Howrah Jn (HWH)',
+    departureTime: '17:55',
+    travelDurationMinutes: 1030,
+    expectedDelayMinutes: 10,
+    runningStatus: 'DELAYED',
+    operatingDays: [0, 1, 2, 3, 4, 5, 6],
+    estimatedFareInr: '₹2,300 – ₹4,150',
+    note: 'Evening Eastern corridor fallback (+10m delay).',
+  },
+  {
+    id: 'tt-12304',
+    trainNumber: '12304',
+    trainName: 'Poorva Express',
+    fromStation: 'New Delhi (NDLS)',
+    toStation: 'Howrah Jn (HWH)',
+    departureTime: '17:40',
+    travelDurationMinutes: 1290,
+    expectedDelayMinutes: 0,
+    runningStatus: 'CANCELLED',
+    operatingDays: [0, 1, 2, 3, 4, 5, 6],
+    estimatedFareInr: '₹690 – ₹1,850',
+    note: 'Cancelled due to fog rake rescheduling.',
+  },
+
+  // New Delhi (NDLS) -> Jaipur Jn (JP)
+  {
+    id: 'tt-12986',
+    trainNumber: '12986',
+    trainName: 'Jaipur Double Decker AC',
+    fromStation: 'New Delhi (NDLS)',
+    toStation: 'Jaipur Jn (JP)',
+    departureTime: '17:35',
+    travelDurationMinutes: 275,
+    expectedDelayMinutes: 0,
+    runningStatus: 'ON_TIME',
+    operatingDays: [0, 1, 2, 3, 4, 5, 6],
+    estimatedFareInr: '₹510 – ₹980',
+    note: 'Fast evening chair-car arrival into Jaipur.',
+  },
+  {
+    id: 'tt-12916',
+    trainNumber: '12916',
+    trainName: 'Ashram Express',
+    fromStation: 'New Delhi (NDLS)',
+    toStation: 'Jaipur Jn (JP)',
+    departureTime: '15:20',
+    travelDurationMinutes: 305,
+    expectedDelayMinutes: 0,
+    runningStatus: 'ON_TIME',
+    operatingDays: [0, 1, 2, 3, 4, 5, 6],
+    estimatedFareInr: '₹390 – ₹1,250',
+    note: 'Afternoon departure.',
+  },
+  {
+    id: 'tt-12414',
+    trainNumber: '12414',
+    trainName: 'Pooja Superfast Express',
+    fromStation: 'New Delhi (NDLS)',
+    toStation: 'Jaipur Jn (JP)',
+    departureTime: '19:45',
+    travelDurationMinutes: 300,
+    expectedDelayMinutes: 20,
+    runningStatus: 'DELAYED',
+    operatingDays: [0, 1, 2, 3, 4, 5, 6],
+    estimatedFareInr: '₹380 – ₹1,190',
+    note: 'Evening superfast option (+20m delay).',
+  },
+
+  // Kanpur Central (CNB) -> Patna Jn (PNBE)
+  {
+    id: 'tt-12310',
+    trainNumber: '12310',
+    trainName: 'Tejas Rajdhani Express',
+    fromStation: 'Kanpur Central (CNB)',
+    toStation: 'Patna Jn (PNBE)',
+    departureTime: '21:55',
+    travelDurationMinutes: 405,
+    expectedDelayMinutes: 0,
+    runningStatus: 'ON_TIME',
+    operatingDays: [0, 1, 2, 3, 4, 5, 6],
+    estimatedFareInr: '₹1,450 – ₹2,750',
+    note: 'Overnight Rajdhani to Patna Jn.',
+  },
+  {
+    id: 'tt-12424-cnb',
+    trainNumber: '12394',
+    trainName: 'Sampoorna Kranti Express',
+    fromStation: 'Kanpur Central (CNB)',
+    toStation: 'Patna Jn (PNBE)',
+    departureTime: '22:35',
+    travelDurationMinutes: 420,
+    expectedDelayMinutes: 15,
+    runningStatus: 'DELAYED',
+    operatingDays: [0, 1, 2, 3, 4, 5, 6],
+    estimatedFareInr: '₹510 – ₹1,420',
+    note: 'Late-night Patna corridor backup.',
+  },
+];
+
+function getWeekdayFromIsoDate(dateStr: string): number | null {
+  if (!dateStr) return null;
+  const parsed = new Date(`${dateStr}T12:00:00`);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return parsed.getDay();
+}
+
 export function buildPlanBForJourney(
   journey: ConnectionJourney,
-  predictedArrivalA: string
+  predictedArrivalA: string,
+  requiredTransferMinutes?: number
 ): { availableTrains: PlanBOption[]; cancelledTrains: PlanBOption[]; roadOptions: RoadOption[] } {
   const arrMins = parseTimeToMinutes(predictedArrivalA);
-  const baseArr = Number.isNaN(arrMins) ? 900 : arrMins;
-  const minReadyMins = baseArr + Math.max(15, journey.transferMinutes);
+  const transferMins =
+    requiredTransferMinutes ??
+    Math.max(
+      0,
+      journey.transferMinutes +
+        journey.winterBufferMinutes +
+        journey.safetyMarginMinutes +
+        journey.platformWalkMinutes +
+        journey.footbridgeMinutes
+    );
 
   const from = journey.connectingStation || journey.trainB.fromStation || 'Connecting Junction';
   const to = journey.trainB.toStation || 'Final Destination';
+  const travelDay = getWeekdayFromIsoDate(journey.journeyDate);
 
-  const rawTrains: PlanBOption[] = [
-    {
-      id: 'pb-alt-1',
-      trainNumber: '12954',
-      trainName: 'Alternate Rajdhani / SF Express',
-      fromStation: from,
-      toStation: to,
-      departureTime: formatMinutesToHHMM(minReadyMins + 35),
-      arrivalTime: formatMinutesToHHMM(minReadyMins + 35 + 480),
-      expectedDelayMinutes: 0,
-      runningStatus: 'ON_TIME',
-      waitingMinutes: 35,
-      travelDurationMinutes: 480,
-      estimatedFareInr: '₹1,450 – ₹2,850',
-      suitabilityLabel: 'Recommended Catch',
-      suitabilityReason:
-        'Shortest safe post-arrival wait (35 mins) with fastest onward arrival and on-time schedule.',
-      isMostSuitable: true,
-    },
-    {
-      id: 'pb-alt-2',
-      trainNumber: '12418',
-      trainName: 'Corridor Intercity Superfast',
-      fromStation: from,
-      toStation: to,
-      departureTime: formatMinutesToHHMM(minReadyMins + 18),
-      arrivalTime: formatMinutesToHHMM(minReadyMins + 18 + 590),
-      expectedDelayMinutes: 15,
-      runningStatus: 'DELAYED',
-      waitingMinutes: 33,
-      travelDurationMinutes: 590,
-      estimatedFareInr: '₹620 – ₹1,380',
-      suitabilityLabel: 'Tight Transfer',
-      suitabilityReason:
-        'Earliest reference departure, though carrying a +15m schedule delay.',
-    },
-    {
-      id: 'pb-alt-cancelled',
-      trainNumber: '12926',
-      trainName: 'Paschim Fog-Turnaround Special',
-      fromStation: from,
-      toStation: to,
-      departureTime: formatMinutesToHHMM(minReadyMins + 25),
-      arrivalTime: formatMinutesToHHMM(minReadyMins + 25 + 640),
-      expectedDelayMinutes: 0,
-      runningStatus: 'CANCELLED',
-      waitingMinutes: 0,
-      travelDurationMinutes: 640,
-      estimatedFareInr: '₹540 – ₹1,220',
-      suitabilityLabel: 'Cancelled',
-      suitabilityReason: 'Cancelled due to incoming rake delay — excluded from available options.',
-    },
-    {
-      id: 'pb-alt-3',
-      trainNumber: '22210',
-      trainName: 'Overnight Duronto / Mail Express',
-      fromStation: from,
-      toStation: to,
-      departureTime: formatMinutesToHHMM(minReadyMins + 145),
-      arrivalTime: formatMinutesToHHMM(minReadyMins + 145 + 510),
-      expectedDelayMinutes: 0,
-      runningStatus: 'ON_TIME',
-      waitingMinutes: 145,
-      travelDurationMinutes: 510,
-      estimatedFareInr: '₹1,120 – ₹2,390',
-      suitabilityLabel: 'Backup Cushion',
-      suitabilityReason: 'Wide transfer margin if Train A slips an additional hour.',
-    },
-  ];
+  // If Train A arrival is missing/invalid (--:--), we cannot safely verify post-arrival departure
+  const hasArrival = !Number.isNaN(arrMins);
+  const earliestReadyMins = hasArrival ? arrMins + transferMins : Infinity;
 
-  // Never include cancelled trains as available alternatives
-  const availableTrains = rawTrains.filter((t) => t.runningStatus !== 'CANCELLED');
-  const cancelledTrains = rawTrains.filter((t) => t.runningStatus === 'CANCELLED');
+  const corridorCandidates = MOCK_PLAN_B_TIMETABLE.filter(
+    (entry) =>
+      stationsMatch(entry.fromStation, from) &&
+      stationsMatch(entry.toStation, to) &&
+      (travelDay === null || entry.operatingDays.includes(travelDay))
+  );
 
+  const mapped: PlanBOption[] = corridorCandidates.map((entry) => {
+    const schedDepMins = parseTimeToMinutes(entry.departureTime);
+    const effectiveDepMins = schedDepMins + Math.max(0, entry.expectedDelayMinutes);
+    const arrivalOffsetMinutes = effectiveDepMins + entry.travelDurationMinutes;
+    const waitingMinutes = hasArrival ? effectiveDepMins - arrMins : 0;
+
+    return {
+      id: entry.id,
+      trainNumber: entry.trainNumber,
+      trainName: entry.trainName,
+      fromStation: entry.fromStation,
+      toStation: entry.toStation,
+      departureTime: formatMinutesToHHMM(effectiveDepMins),
+      arrivalTime: formatMinutesToHHMM(arrivalOffsetMinutes),
+      expectedDelayMinutes: entry.expectedDelayMinutes,
+      runningStatus: entry.runningStatus,
+      cancellationStatus: entry.runningStatus === 'CANCELLED' ? 'CANCELLED' : 'NOT_CANCELLED',
+      operatingDays: entry.operatingDays,
+      waitingMinutes,
+      travelDurationMinutes: entry.travelDurationMinutes,
+      arrivalOffsetMinutes,
+      estimatedFareInr: entry.estimatedFareInr,
+      suitabilityLabel:
+        entry.runningStatus === 'CANCELLED'
+          ? 'Cancelled'
+          : entry.expectedDelayMinutes > 0
+            ? `Delayed +${entry.expectedDelayMinutes}m`
+            : 'On Time',
+      suitabilityReason: entry.note,
+    };
+  });
+
+  const cancelledTrains = mapped.filter((t) => t.runningStatus === 'CANCELLED');
+
+  // Filter strictly by:
+  // 1. Not cancelled
+  // 2. Departs after Train A's predicted arrival + transfer time
+  // 3. Operates on travel date & reaches destination (already filtered in corridorCandidates)
+  const qualifying = mapped
+    .filter((t) => {
+      if (t.runningStatus === 'CANCELLED') return false;
+      const depMins = parseTimeToMinutes(t.departureTime);
+      return hasArrival && depMins >= earliestReadyMins;
+    })
+    .sort((a, b) => a.arrivalOffsetMinutes - b.arrivalOffsetMinutes);
+
+  const availableTrains = qualifying.map((t, index) => ({
+    ...t,
+    isMostSuitable: index === 0,
+    suitabilityLabel: index === 0 ? 'Earliest Arrival' : t.suitabilityLabel,
+  }));
+
+  const roadBase = hasArrival ? arrMins + Math.max(15, journey.transferMinutes) : 900;
   const roadOptions: RoadOption[] = [
     {
       id: 'road-volvo',
       mode: 'INTERCITY_BUS',
       title: `AC Volvo / Sleeper Coach (${from} → ${to})`,
       operatorHint: 'Nearest ISBT / Highway Boarding Point',
-      departureNote: `Hourly departures from ${formatMinutesToHHMM(minReadyMins + 45)}`,
+      departureNote: `Hourly departures from ${formatMinutesToHHMM(roadBase + 45)}`,
       durationMinutes: 420,
       estimatedFareRange: '₹750 – ₹1,450 (Estimated)',
       suitabilityNote: 'Reliable fallback when rail corridor signals are congested.',

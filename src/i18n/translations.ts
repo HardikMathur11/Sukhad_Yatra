@@ -1,4 +1,10 @@
-import { ConnectionStatus, Language, ProtectionState } from '../types/fogMode';
+import {
+  ConnectionEvaluation,
+  ConnectionJourney,
+  ConnectionStatus,
+  Language,
+  ProtectionState,
+} from '../types/fogMode';
 
 export interface LanguageOption {
   code: Language;
@@ -128,10 +134,22 @@ export interface TranslationDict {
     subtitle: string;
     fastest: string;
     earliest: string;
+    earliestArrival: string;
     lowestWait: string;
     roadTitle: string;
     mostSuitable: string;
     cancelledExcluded: string;
+    emptyTitle: string;
+    emptySubtitle: string;
+  };
+  alertsUi: {
+    historyTitle: string;
+    decisionDeadline: string;
+    latestUpdate: string;
+    nextAction: string;
+    noAlertsTitle: string;
+    noAlertsDesc: string;
+    backendReadyBadge: string;
   };
   empty: {
     title: string;
@@ -281,13 +299,25 @@ const EN_DICT: TranslationDict = {
   },
   planB: {
     title: 'Plan B — Alternative Journeys',
-    subtitle: 'Reference onward rail and road options when your original connection is at risk.',
+    subtitle: 'Next suitable onward trains operating on your travel date after your predicted arrival + transfer time.',
     fastest: 'Fastest',
     earliest: 'Earliest departure',
+    earliestArrival: 'Earliest arrival',
     lowestWait: 'Lowest waiting time',
     roadTitle: 'Alternative Bus & Road Transport',
-    mostSuitable: 'Most Suitable Option',
-    cancelledExcluded: 'Cancelled trains are automatically excluded from available alternatives.',
+    mostSuitable: 'Next Suitable Train',
+    cancelledExcluded: 'Cancelled trains are automatically excluded. Remaining trains are ranked by earliest destination arrival.',
+    emptyTitle: 'No qualifying Plan B train found for this date and arrival window',
+    emptySubtitle: 'No non-cancelled train departs after your predicted Train A arrival plus transfer time on this travel date. Check Escape Plan for bus, metro, or cab recovery.',
+  },
+  alertsUi: {
+    historyTitle: 'Alert History',
+    decisionDeadline: 'Decision deadline',
+    latestUpdate: 'Latest train update',
+    nextAction: 'Next action',
+    noAlertsTitle: 'No alerts in history yet',
+    noAlertsDesc: 'Smart Alerts are created automatically whenever your connection risk state changes.',
+    backendReadyBadge: 'Mock Notification Stream · Backend Ready',
   },
   empty: {
     title: 'No connecting journey added yet',
@@ -427,13 +457,25 @@ const HI_DICT: TranslationDict = {
   },
   planB: {
     title: 'प्लान B — वैकल्पिक यात्राएं',
-    subtitle: 'मूल कनेक्शन जोखिम में होने पर संदर्भ रेल और सड़क विकल्प।',
+    subtitle: 'आपकी ट्रेन A के अनुमानित आगमन और ट्रांसफर समय के बाद चलने वाली अगली उपयुक्त ट्रेनें।',
     fastest: 'सबसे तेज़',
     earliest: 'सबसे पहले प्रस्थान',
+    earliestArrival: 'सबसे पहले आगमन',
     lowestWait: 'सबसे कम प्रतीक्षा',
     roadTitle: 'वैकल्पिक बस और सड़क परिवहन',
-    mostSuitable: 'सबसे उपयुक्त विकल्प',
-    cancelledExcluded: 'रद्द की गई ट्रेनें उपलब्ध विकल्पों से स्वतः हटा दी जाती हैं।',
+    mostSuitable: 'अगली सबसे उपयुक्त ट्रेन',
+    cancelledExcluded: 'रद्द ट्रेनें अपने आप हटा दी जाती हैं। बाकी विकल्प गंतव्य पर सबसे पहले पहुँचने के अनुसार क्रमबद्ध हैं।',
+    emptyTitle: 'इस तिथि और समय के लिए कोई वैकल्पिक ट्रेन उपलब्ध नहीं है',
+    emptySubtitle: 'आपके अनुमानित आगमन और ट्रांसफर समय के बाद कोई सक्रिय ट्रेन नहीं मिली। बस, मेट्रो या कैब के लिए एस्केप प्लान देखें।',
+  },
+  alertsUi: {
+    historyTitle: 'अलर्ट इतिहास (Alert History)',
+    decisionDeadline: 'निर्णय समय-सीमा',
+    latestUpdate: 'ताज़ा ट्रेन अपडेट',
+    nextAction: 'अगला कदम',
+    noAlertsTitle: 'अभी कोई अलर्ट इतिहास नहीं है',
+    noAlertsDesc: 'जब भी आपका कनेक्शन स्टेटस बदलेगा, स्मार्ट अलर्ट यहाँ दिखेगा।',
+    backendReadyBadge: 'मॉक नोटिफिकेशन सिस्टम · बैकएंड तैयार',
   },
   empty: {
     title: 'अभी कोई कनेक्टिंग यात्रा नहीं जुड़ी है',
@@ -482,6 +524,7 @@ function makeRegionalDict(
     wizard: { ...EN_DICT.wizard, ...(overrides.wizard ?? {}) },
     protection: { ...EN_DICT.protection, ...(overrides.protection ?? {}) },
     planB: { ...EN_DICT.planB, ...(overrides.planB ?? {}) },
+    alertsUi: overrides.alertsUi ?? EN_DICT.alertsUi,
     promise: overrides.promise ?? EN_DICT.promise,
     common: { ...EN_DICT.common, ...(overrides.common ?? {}) },
   };
@@ -859,3 +902,73 @@ export const UI_TRANSLATIONS: Record<Language, TranslationDict> = {
     },
   }),
 };
+
+export function formatBilingualExplanation(
+  lang: Language,
+  evaluation: ConnectionEvaluation,
+  journey: ConnectionJourney
+): { headline: string; detail: string; nextAction: string } {
+  const trainALabel = journey.trainA.trainNumber || journey.trainA.trainNumberOrName;
+  const delayA = journey.trainA.expectedDelayMinutes ?? 0;
+  const slack = evaluation.availableSlackMinutes;
+  const transfer = evaluation.requiredTransferTotalMinutes;
+  const station = journey.connectingStation;
+  const deadline = evaluation.decisionDeadline;
+  const ageLabel = evaluation.dataAgeLabel;
+
+  if (lang === 'hi') {
+    if (evaluation.status === 'SAFE') {
+      return {
+        headline: 'कनेक्शन सुरक्षित है',
+        detail: `आपका कनेक्शन सुरक्षित है। पहली ट्रेन (${trainALabel}) ${delayA} मिनट लेट है और ट्रांसफर के बाद भी आपके पास ${slack} मिनट बचे हैं।`,
+        nextAction: `${station} पर ${deadline} तक सामान्य निगरानी जारी रखें।`,
+      };
+    }
+    if (evaluation.status === 'RISKY') {
+      return {
+        headline: 'कनेक्शन छूटने का जोखिम है',
+        detail: `आपकी कनेक्टिंग ट्रेन छूटने का जोखिम है। पहली ट्रेन (${trainALabel}) ${delayA} मिनट लेट है और आपके पास सिर्फ़ ${slack} मिनट बचे हैं। ट्रेन A को ${station} पर ${deadline} तक पहुँचना होगा।`,
+        nextAction: 'सामान पहले तैयार रखें और प्लान B विकल्प देख लें।',
+      };
+    }
+    if (evaluation.status === 'MISSED') {
+      return {
+        headline: 'कनेक्शन छूटने की संभावना है',
+        detail: `आपकी कनेक्टिंग ट्रेन छूटने की संभावना है। पहली ट्रेन (${trainALabel}) ${delayA} मिनट लेट है और ${transfer} मिनट के ट्रांसफर समय के बाद ${Math.abs(slack)} मिनट कम पड़ रहे हैं।`,
+        nextAction: 'तुरंत प्लान B या एस्केप प्लान खोलें और रिफंड नियम देखें।',
+      };
+    }
+    return {
+      headline: 'कनेक्शन स्थिति अनिश्चित है',
+      detail: `ताज़ा ट्रेन जानकारी उपलब्ध नहीं है या पुरानी (${ageLabel}) है। इसे लाइव डेटा मानकर निर्णय न लें।`,
+      nextAction: 'स्टेशन की आधिकारिक घोषणा या NTES पर ताज़ा स्थिति जांचें।',
+    };
+  }
+
+  if (evaluation.status === 'SAFE') {
+    return {
+      headline: 'Connection is Safe',
+      detail: `Your connection is safe. Train A (${trainALabel}) is delayed by ${delayA} minutes and you have ${slack} minutes of buffer remaining. Train A must reach ${station} by ${deadline}.`,
+      nextAction: 'Continue normal monitoring; share Pickup Mode link if needed.',
+    };
+  }
+  if (evaluation.status === 'RISKY') {
+    return {
+      headline: 'Connection is Risky',
+      detail: `Your connection is risky. Train A (${trainALabel}) is delayed by ${delayA} minutes and you have only ${slack} minutes remaining. Train A must reach ${station} by ${deadline}.`,
+      nextAction: `Prepare luggage early and review Plan B alternatives before ${deadline}.`,
+    };
+  }
+  if (evaluation.status === 'MISSED') {
+    return {
+      headline: 'Connection Likely Missed',
+      detail: `Your connection is likely missed. Train A (${trainALabel}) is delayed by ${delayA} minutes and after ${transfer} minutes of transfer time you are short by ${Math.abs(slack)} minutes.`,
+      nextAction: 'Open Plan B immediately for the next suitable train or check Refund Assistant.',
+    };
+  }
+  return {
+    headline: 'Connection Status Uncertain',
+    detail: `Live train telemetry is unavailable or stale (${ageLabel}). Last known timings are not treated as live.`,
+    nextAction: 'Verify official railway announcement at the junction before deciding.',
+  };
+}
