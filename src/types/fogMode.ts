@@ -42,11 +42,12 @@ export interface TrainLeg {
   fromStation: string;
   toStation: string;
   scheduledTime: string; // HH:mm 24h
-  expectedDelayMinutes: number;
+  expectedDelayMinutes?: number | null;
+  lastUpdated?: string | null; // ISO timestamp
   platform: string;
   previousPlatform?: string;
   coachPosition?: string;
-  runningStatus: 'ON_TIME' | 'DELAYED' | 'CANCELLED';
+  runningStatus: 'ON_TIME' | 'DELAYED' | 'CANCELLED' | 'UNAVAILABLE';
 }
 
 export interface MockTrainSchedule {
@@ -81,6 +82,8 @@ export interface ConnectionJourney {
   pnrB?: string;
   dataSource: DataSourceType;
   dataUnavailable: boolean;
+  apiError?: string | null;
+  lastKnownStatus?: Exclude<ConnectionStatus, 'UNCERTAIN'>;
   lastUpdatedMinutesAgo: number;
   lastUpdatedAtIso: string;
   shareToken: string;
@@ -88,15 +91,24 @@ export interface ConnectionJourney {
   createdAt: string;
 }
 
+export type DataFreshnessState = 'FRESH' | 'STALE' | 'UNAVAILABLE' | 'MISSING';
+
 export interface ConnectionEvaluation {
   status: ConnectionStatus;
+  lastKnownStatus: Exclude<ConnectionStatus, 'UNCERTAIN'> | null;
   protectionState: ProtectionState;
+  freshnessState: DataFreshnessState;
   predictedArrivalA: string; // HH:mm
   expectedDepartureB: string; // HH:mm
   decisionDeadline: string; // HH:mm latest Train A arrival / Plan B cutoff
   timeRemainingToTrainBMinutes: number;
   requiredTransferTotalMinutes: number;
   availableSlackMinutes: number;
+  dataAgeMinutes: number | null;
+  dataAgeLabel: string;
+  reason: string;
+  isStale: boolean;
+  isDataMissingOrUnavailable: boolean;
   isStaleOrUnavailable: boolean;
   isNightArrival: boolean;
 }

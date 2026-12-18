@@ -85,7 +85,7 @@ export const AddConnectionPage: React.FC = () => {
     existing?.trainA.scheduledTime ?? '15:50'
   );
   const [delayA, setDelayA] = useState<string>(
-    existing ? String(existing.trainA.expectedDelayMinutes) : '0'
+    existing ? String(existing.trainA.expectedDelayMinutes ?? 0) : '0'
   );
   const [platformA, setPlatformA] = useState(existing?.trainA.platform ?? 'Platform 1');
 
@@ -100,7 +100,7 @@ export const AddConnectionPage: React.FC = () => {
     existing?.trainB.scheduledTime ?? '16:55'
   );
   const [delayB, setDelayB] = useState<string>(
-    existing ? String(existing.trainB.expectedDelayMinutes) : '0'
+    existing ? String(existing.trainB.expectedDelayMinutes ?? 0) : '0'
   );
   const [platformB, setPlatformB] = useState(existing?.trainB.platform ?? 'Platform 3');
 
@@ -260,6 +260,7 @@ export const AddConnectionPage: React.FC = () => {
       toStation: connectingStation.trim(),
       scheduledTime: scheduledArrivalA,
       expectedDelayMinutes: Math.max(0, Number(delayA) || 0),
+      lastUpdated: new Date().toISOString(),
       platform: platformA.trim() || 'Platform 1',
       runningStatus: (Number(delayA) || 0) > 0 ? 'DELAYED' : 'ON_TIME',
     },
@@ -271,6 +272,7 @@ export const AddConnectionPage: React.FC = () => {
       toStation: finalDestination.trim(),
       scheduledTime: scheduledDepartureB,
       expectedDelayMinutes: Math.max(0, Number(delayB) || 0),
+      lastUpdated: new Date().toISOString(),
       platform: platformB.trim() || 'Platform 3',
       runningStatus: (Number(delayB) || 0) > 0 ? 'DELAYED' : 'ON_TIME',
     },

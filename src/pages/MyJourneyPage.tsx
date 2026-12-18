@@ -72,7 +72,7 @@ export const MyJourneyPage: React.FC = () => {
                   <p className="text-[#757982]">{t.common.trainA}</p>
                   <p className="font-semibold text-[#1E2022] mt-0.5">{j.trainA.trainNumberOrName}</p>
                   <p className="font-mono-tabular text-[#52565E] mt-1">
-                    {t.common.expected} {ev.predictedArrivalA} (+{j.trainA.expectedDelayMinutes}m)
+                    {t.common.expected} {ev.predictedArrivalA} (+{j.trainA.expectedDelayMinutes ?? 0}m)
                   </p>
                 </div>
                 <div>

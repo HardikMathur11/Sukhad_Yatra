@@ -127,7 +127,7 @@ export const PickupModePage: React.FC<PickupModePageProps> = ({ standalone = fal
               </span>
               <p className="text-sm font-bold text-[#1E2022]">{journey.trainA.trainNumberOrName}</p>
               <p className="text-xs text-[#52565E]">
-                {journey.trainA.expectedDelayMinutes > 0
+                {(journey.trainA.expectedDelayMinutes ?? 0) > 0
                   ? `${t.common.delay}: +${journey.trainA.expectedDelayMinutes}m`
                   : 'On Time'}
               </p>

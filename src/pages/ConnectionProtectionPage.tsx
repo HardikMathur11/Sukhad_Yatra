@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
@@ -11,19 +11,33 @@ import {
   Footprints,
   MapPin,
   PlusCircle,
+  RefreshCw,
   Share2,
   ShieldCheck,
   Timer,
   Train,
+  WifiOff,
 } from 'lucide-react';
+import { DataFreshnessIndicator } from '../components/DataFreshnessIndicator';
 import { DataSourceTag } from '../components/DataSourceTag';
 import { ProtectionPromiseSection } from '../components/ProtectionPromiseSection';
 import { RiskStatus } from '../components/RiskStatus';
 import { MOCK_MONITORED_JOURNEY } from '../data/railwayReference';
 import { useTranslation } from '../hooks/useTranslation';
 import { useFogModeStore } from '../store/useFogModeStore';
-import { ConnectionJourney, TransferProfileId } from '../types/fogMode';
-import { evaluateConnection, getStatusMeta } from '../utils/connectionEngine';
+import { ConnectionJourney, ConnectionStatus, TransferProfileId } from '../types/fogMode';
+import {
+  evaluateConnection,
+  getStatusMeta,
+  TRANSFER_PROFILE_MINUTES,
+} from '../utils/connectionEngine';
+
+const PROFILE_OPTIONS: { id: Exclude<TransferProfileId, 'wheelchair' | 'custom'>; label: string; minutes: number }[] = [
+  { id: 'fast', label: 'Fast', minutes: 10 },
+  { id: 'normal', label: 'Normal', minutes: 15 },
+  { id: 'luggage', label: 'Luggage', minutes: 20 },
+  { id: 'elderly', label: 'Elderly/Wheelchair', minutes: 25 },
+];
 
 const PROFILE_LABELS: Record<TransferProfileId, string> = {
   fast: 'Fast',
@@ -46,46 +60,103 @@ export const ConnectionProtectionPage: React.FC = () => {
   const { t, lang } = useTranslation();
 
   const [mockJourney, setMockJourney] = useState<ConnectionJourney>(MOCK_MONITORED_JOURNEY);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  // Tick every 30s so dataAge and >15m staleness update accurately over time
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 30000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const savedJourney =
     journeys.find((j) => j.id === activeJourneyId) ?? journeys[0] ?? null;
   const isMockMode = !savedJourney;
   const journey = savedJourney ?? mockJourney;
 
-  const evalRes = evaluateConnection(journey);
+  const evalRes = evaluateConnection(journey, nowMs);
   const meta = getStatusMeta(evalRes.status, lang);
 
   const handlePatch = (patch: {
-    delayA?: number;
-    delayB?: number;
+    delayA?: number | null;
+    delayB?: number | null;
+    transferProfile?: TransferProfileId;
+    transferMinutes?: number;
     dataAgeMinutes?: number;
+    lastUpdatedA?: string | null;
+    lastUpdatedB?: string | null;
     dataUnavailable?: boolean;
+    apiError?: string | null;
     dataSource?: ConnectionJourney['dataSource'];
   }) => {
+    const currentNow = Date.now();
+    setNowMs(currentNow);
+
     if (savedJourney) {
       updateDelaysAndBuffers(savedJourney.id, patch);
       return;
     }
 
     setMockJourney((prev) => {
-      const delayA = patch.delayA ?? prev.trainA.expectedDelayMinutes;
-      const delayB = patch.delayB ?? prev.trainB.expectedDelayMinutes;
-      return {
+      const prevEval = evaluateConnection(prev, currentNow);
+      const prevKnown: Exclude<ConnectionStatus, 'UNCERTAIN'> | undefined =
+        prevEval.status !== 'UNCERTAIN' ? prevEval.status : prev.lastKnownStatus;
+
+      const delayA = patch.delayA !== undefined ? patch.delayA : prev.trainA.expectedDelayMinutes;
+      const delayB = patch.delayB !== undefined ? patch.delayB : prev.trainB.expectedDelayMinutes;
+      const ageIso =
+        patch.dataAgeMinutes !== undefined
+          ? new Date(currentNow - Math.max(0, patch.dataAgeMinutes) * 60000).toISOString()
+          : new Date(currentNow).toISOString();
+
+      const nextProfile = patch.transferProfile ?? prev.transferProfile;
+      const nextTransferMins =
+        patch.transferMinutes ??
+        (patch.transferProfile && patch.transferProfile !== 'custom'
+          ? TRANSFER_PROFILE_MINUTES[patch.transferProfile]
+          : prev.transferMinutes);
+
+      const isUnavailable = Boolean(patch.dataUnavailable || patch.apiError);
+
+      const next: ConnectionJourney = {
         ...prev,
         trainA: {
           ...prev.trainA,
-          expectedDelayMinutes: Math.max(0, delayA),
-          runningStatus: delayA > 0 ? 'DELAYED' : 'ON_TIME',
+          expectedDelayMinutes:
+            delayA === null || delayA === undefined ? delayA : Math.max(0, delayA),
+          lastUpdated:
+            patch.lastUpdatedA !== undefined ? patch.lastUpdatedA : ageIso,
+          runningStatus: isUnavailable
+            ? 'UNAVAILABLE'
+            : (delayA ?? 0) > 0
+              ? 'DELAYED'
+              : 'ON_TIME',
         },
         trainB: {
           ...prev.trainB,
-          expectedDelayMinutes: Math.max(0, delayB),
-          runningStatus: delayB > 0 ? 'DELAYED' : 'ON_TIME',
+          expectedDelayMinutes:
+            delayB === null || delayB === undefined ? delayB : Math.max(0, delayB),
+          lastUpdated:
+            patch.lastUpdatedB !== undefined ? patch.lastUpdatedB : ageIso,
+          runningStatus: isUnavailable
+            ? 'UNAVAILABLE'
+            : (delayB ?? 0) > 0
+              ? 'DELAYED'
+              : 'ON_TIME',
         },
+        transferProfile: nextProfile,
+        transferMinutes: nextTransferMins,
         lastUpdatedMinutesAgo: patch.dataAgeMinutes ?? 0,
+        lastUpdatedAtIso: ageIso,
         dataUnavailable: patch.dataUnavailable ?? false,
+        apiError: patch.apiError !== undefined ? patch.apiError : null,
+        lastKnownStatus: prevKnown,
         dataSource: patch.dataSource ?? 'SIMULATED',
-        lastUpdatedAtIso: new Date().toISOString(),
+      };
+
+      const nextEval = evaluateConnection(next, currentNow);
+      return {
+        ...next,
+        lastKnownStatus: nextEval.status !== 'UNCERTAIN' ? nextEval.status : prevKnown,
       };
     });
   };
@@ -98,6 +169,18 @@ export const ConnectionProtectionPage: React.FC = () => {
         : evalRes.status === 'UNCERTAIN'
           ? '55%'
           : '42%';
+
+  const delayAText =
+    journey.trainA.expectedDelayMinutes === null ||
+    journey.trainA.expectedDelayMinutes === undefined
+      ? 'Missing'
+      : `+${journey.trainA.expectedDelayMinutes}m`;
+
+  const delayBText =
+    journey.trainB.expectedDelayMinutes === null ||
+    journey.trainB.expectedDelayMinutes === undefined
+      ? 'Missing'
+      : `+${journey.trainB.expectedDelayMinutes}m`;
 
   return (
     <div className="space-y-6">
@@ -113,8 +196,18 @@ export const ConnectionProtectionPage: React.FC = () => {
             </span>
             <span aria-hidden="true">·</span>
             <DataSourceTag
-              source={journey.dataSource}
-              label={isMockMode ? 'Mock Monitoring Data' : undefined}
+              source={evalRes.isStaleOrUnavailable ? 'UNAVAILABLE' : journey.dataSource}
+              label={
+                evalRes.isStale
+                  ? `Stale Reading (${evalRes.dataAgeLabel})`
+                  : evalRes.freshnessState === 'UNAVAILABLE'
+                    ? 'Feed Unavailable'
+                    : evalRes.freshnessState === 'MISSING'
+                      ? 'Missing Telemetry'
+                      : isMockMode
+                        ? 'Mock Fresh Feed'
+                        : undefined
+              }
             />
           </div>
           <h1 className="text-2xl font-bold text-[#1E2022] mt-1">{t.protection.title}</h1>
@@ -158,15 +251,13 @@ export const ConnectionProtectionPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Mock Preview Notice when no user trip is saved yet */}
+      {/* Mock Preview Notice */}
       {isMockMode && (
         <div className="p-3.5 sm:p-4 rounded-xl bg-[#FDF0ED] border border-[#F5C6BD] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <p className="text-xs text-[#52565E] leading-relaxed">
-            <strong className="text-[#1E2022]">Previewing with Mock Journey Data:</strong> Use the
-            controls below to test <strong className="text-[#166E3E]">SAFE</strong>,{' '}
-            <strong className="text-[#B45309]">RISKY</strong>,{' '}
-            <strong className="text-[#B8281B]">MISSED</strong>, and{' '}
-            <strong className="text-[#475569]">UNCERTAIN</strong> states, or add your own trip.
+            <strong className="text-[#1E2022]">Mock Telemetry Mode:</strong> Use the presets below
+            to test fresh, stale (&gt;15m), missing delay, and API-failure states, or add your own
+            connection.
           </p>
           <button
             type="button"
@@ -175,8 +266,6 @@ export const ConnectionProtectionPage: React.FC = () => {
                 ...mockJourney,
                 id: `conn-${Date.now()}`,
                 dataSource: 'USER_REPORTED',
-                lastUpdatedMinutesAgo: 0,
-                lastUpdatedAtIso: new Date().toISOString(),
               });
             }}
             className="px-3 py-2 min-h-[38px] rounded-lg border border-[#EB5E4C] bg-white hover:bg-[#FDF0ED] text-xs font-semibold text-[#D94E38] whitespace-nowrap cursor-pointer"
@@ -187,7 +276,7 @@ export const ConnectionProtectionPage: React.FC = () => {
       )}
 
       {/* Main Connection Monitoring Card */}
-      <section className="bg-white border border-[#E3E5EA] shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-5 sm:p-6 space-y-6">
+      <section className="bg-white border border-[#E3E5EA] shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-5 sm:p-6 space-y-5">
         {/* Top Bar: Journey Title & Reusable RiskStatus */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E3E5EA]">
           <div className="min-w-0">
@@ -201,14 +290,24 @@ export const ConnectionProtectionPage: React.FC = () => {
           <RiskStatus status={evalRes.status} lang={lang} size="lg" />
         </div>
 
-        {/* Reusable RiskStatus Summary Card + Quick Recovery Actions */}
+        {/* Honest Data Freshness Indicator */}
+        <DataFreshnessIndicator
+          evaluation={evalRes}
+          trainALastUpdated={journey.trainA.lastUpdated}
+          trainBLastUpdated={journey.trainB.lastUpdated}
+          apiError={journey.apiError}
+          nowMs={nowMs}
+          lang={lang}
+        />
+
+        {/* Reusable RiskStatus Reason Card + Recovery Actions */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
           <div className="lg:col-span-2">
             <RiskStatus
               status={evalRes.status}
               lang={lang}
               variant="card"
-              subtitle={`${t.statusSummary[evalRes.status]} ${t.protection.disclaimer}`}
+              subtitle={evalRes.reason}
               className="h-full"
             />
           </div>
@@ -251,10 +350,18 @@ export const ConnectionProtectionPage: React.FC = () => {
               className="text-2xl font-bold font-mono-tabular mt-1"
               style={{ color: meta.color }}
             >
-              {evalRes.status === 'UNCERTAIN' ? '--' : `${evalRes.availableSlackMinutes}m`}
+              {evalRes.isDataMissingOrUnavailable
+                ? '--'
+                : evalRes.isStale
+                  ? `${evalRes.availableSlackMinutes}m*`
+                  : `${evalRes.availableSlackMinutes}m`}
             </p>
             <p className="text-[10px] text-[#757982] mt-0.5">
-              {evalRes.timeRemainingToTrainBMinutes}m gap before buffers
+              {evalRes.isStale
+                ? '*Last known (not live)'
+                : evalRes.isDataMissingOrUnavailable
+                  ? 'Telemetry incomplete'
+                  : `${evalRes.timeRemainingToTrainBMinutes}m gap before buffers`}
             </p>
           </div>
 
@@ -265,7 +372,11 @@ export const ConnectionProtectionPage: React.FC = () => {
               <span>{evalRes.decisionDeadline}</span>
             </p>
             <p className="text-[10px] text-[#757982] mt-0.5">
-              {evalRes.availableSlackMinutes < 0 ? 'Cutoff exceeded' : 'Latest safe arrival'}
+              {evalRes.isDataMissingOrUnavailable
+                ? 'Verify station timing'
+                : evalRes.availableSlackMinutes < 0
+                  ? 'Cutoff exceeded'
+                  : 'Latest safe arrival'}
             </p>
           </div>
 
@@ -275,7 +386,7 @@ export const ConnectionProtectionPage: React.FC = () => {
               {evalRes.predictedArrivalA}
             </p>
             <p className="text-[10px] text-[#757982] mt-0.5 font-mono-tabular">
-              Sched {journey.trainA.scheduledTime} (+{journey.trainA.expectedDelayMinutes}m)
+              Sched {journey.trainA.scheduledTime} ({delayAText})
             </p>
           </div>
 
@@ -285,7 +396,7 @@ export const ConnectionProtectionPage: React.FC = () => {
               {evalRes.expectedDepartureB}
             </p>
             <p className="text-[10px] text-[#757982] mt-0.5 font-mono-tabular">
-              Sched {journey.trainB.scheduledTime} (+{journey.trainB.expectedDelayMinutes}m)
+              Sched {journey.trainB.scheduledTime} ({delayBText})
             </p>
           </div>
 
@@ -300,16 +411,12 @@ export const ConnectionProtectionPage: React.FC = () => {
           </div>
 
           <div className="p-3.5 rounded-lg border border-[#E5E2DC] bg-[#F6F4F0]">
-            <p className="text-[11px] text-[#757982]">Connecting station</p>
-            <p className="text-sm font-bold text-[#1E2022] mt-1.5 leading-snug">
-              {journey.connectingStation}
+            <p className="text-[11px] text-[#757982]">Data freshness</p>
+            <p className="text-sm font-bold font-mono-tabular text-[#1E2022] mt-1.5">
+              {evalRes.dataAgeLabel}
             </p>
-            <p className="text-[10px] text-[#757982] mt-0.5 font-mono-tabular">
-              {journey.dataUnavailable
-                ? 'Feed unavailable'
-                : journey.lastUpdatedMinutesAgo === 0
-                  ? 'Updated just now'
-                  : `Updated ${journey.lastUpdatedMinutesAgo}m ago`}
+            <p className="text-[10px] text-[#757982] mt-0.5">
+              {evalRes.freshnessState === 'FRESH' ? 'Within 15m live window' : 'Not live telemetry'}
             </p>
           </div>
         </div>
@@ -344,15 +451,15 @@ export const ConnectionProtectionPage: React.FC = () => {
               </p>
               <div className="pt-1 flex items-center justify-between gap-2 text-xs font-mono-tabular">
                 <span className="text-[#52565E]">
-                  Delay: <strong className="text-[#EB5E4C]">+{journey.trainA.expectedDelayMinutes}m</strong>
+                  Delay: <strong className="text-[#EB5E4C]">{delayAText}</strong>
                 </span>
                 <span className="font-bold text-[#1E2022]">
-                  Arrives {evalRes.predictedArrivalA}
+                  {evalRes.isStale ? 'Last known ' : 'Arrives '}
+                  {evalRes.predictedArrivalA}
                 </span>
               </div>
             </div>
 
-            {/* Arrow Connector 1 */}
             <div className="flex items-center justify-center shrink-0 text-[#8C9199]">
               <ArrowDown className="w-4 h-4 md:hidden" />
               <ArrowRight className="w-5 h-5 hidden md:block" />
@@ -381,13 +488,14 @@ export const ConnectionProtectionPage: React.FC = () => {
               </div>
               <div className="flex items-center justify-between gap-2 text-[11px] font-mono-tabular">
                 <span style={{ color: meta.color }} className="font-bold">
-                  Slack: {evalRes.status === 'UNCERTAIN' ? 'Uncertain' : `${evalRes.availableSlackMinutes}m`}
+                  {evalRes.isDataMissingOrUnavailable
+                    ? 'Slack: Unavailable'
+                    : `Slack: ${evalRes.availableSlackMinutes}m`}
                 </span>
                 <span className="text-[#52565E]">Decide by {evalRes.decisionDeadline}</span>
               </div>
             </div>
 
-            {/* Arrow Connector 2 */}
             <div className="flex items-center justify-center shrink-0 text-[#8C9199]">
               <ArrowDown className="w-4 h-4 md:hidden" />
               <ArrowRight className="w-5 h-5 hidden md:block" />
@@ -408,21 +516,58 @@ export const ConnectionProtectionPage: React.FC = () => {
               </p>
               <div className="pt-1 flex items-center justify-between gap-2 text-xs font-mono-tabular">
                 <span className="text-[#52565E]">
-                  Delay: <strong>+{journey.trainB.expectedDelayMinutes}m</strong>
+                  Delay: <strong>{delayBText}</strong>
                 </span>
                 <span className="font-bold text-[#1E2022]">
-                  Departs {evalRes.expectedDepartureB}
+                  {evalRes.isStale ? 'Last known ' : 'Departs '}
+                  {evalRes.expectedDepartureB}
                 </span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Interactive Delay & Risk-State Simulation Controls */}
-        <div className="border-t border-[#E3E5EA] pt-5 space-y-4">
+        {/* Immediate Transfer Time Recalculation + Delays & Freshness Demo Controls */}
+        <div className="border-t border-[#E3E5EA] pt-5 space-y-5">
+          {/* Quick Transfer Profile Switcher */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <span className="text-xs font-bold text-[#1E2022]">
+                Personal Transfer Pace (recalculates immediately)
+              </span>
+              <span className="text-xs font-mono-tabular text-[#757982]">
+                Current: {PROFILE_LABELS[journey.transferProfile]} ({journey.transferMinutes}m)
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {PROFILE_OPTIONS.map((opt) => {
+                const active = journey.transferProfile === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() =>
+                      handlePatch({
+                        transferProfile: opt.id,
+                        transferMinutes: opt.minutes,
+                      })
+                    }
+                    className={`px-3 py-1.5 min-h-[36px] rounded-lg border text-xs font-semibold cursor-pointer ${
+                      active
+                        ? 'bg-[#F06A54] border-[#F06A54] text-white'
+                        : 'bg-white border-[#E3E5EA] text-[#1E2022] hover:bg-[#FDF0ED]'
+                    }`}
+                  >
+                    {opt.label}: {opt.minutes}m
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div className="flex items-center justify-between flex-wrap gap-2">
             <h3 className="text-sm font-bold text-[#1E2022]">
-              Simulate Delays & Inspect All 4 Risk States
+              Simulate Delays, Freshness & Honest Uncertainty
             </h3>
             <button
               type="button"
@@ -439,15 +584,23 @@ export const ConnectionProtectionPage: React.FC = () => {
               <div className="flex justify-between text-xs">
                 <span className="font-medium text-[#1E2022]">Train A {t.common.delay}</span>
                 <span className="font-mono-tabular font-bold text-[#EB5E4C]">
-                  +{journey.trainA.expectedDelayMinutes} {t.common.mins}
+                  {delayAText}
                 </span>
               </div>
               <input
                 type="range"
                 min={0}
                 max={180}
-                value={journey.trainA.expectedDelayMinutes}
-                onChange={(e) => handlePatch({ delayA: Number(e.target.value), dataAgeMinutes: 0, dataUnavailable: false })}
+                value={journey.trainA.expectedDelayMinutes ?? 0}
+                onChange={(e) =>
+                  handlePatch({
+                    delayA: Number(e.target.value),
+                    delayB: journey.trainB.expectedDelayMinutes ?? 0,
+                    dataAgeMinutes: 0,
+                    dataUnavailable: false,
+                    apiError: null,
+                  })
+                }
                 className="w-full accent-[#EB5E4C]"
               />
             </div>
@@ -456,15 +609,23 @@ export const ConnectionProtectionPage: React.FC = () => {
               <div className="flex justify-between text-xs">
                 <span className="font-medium text-[#1E2022]">Train B {t.common.delay}</span>
                 <span className="font-mono-tabular font-bold text-[#1E73BE]">
-                  +{journey.trainB.expectedDelayMinutes} {t.common.mins}
+                  {delayBText}
                 </span>
               </div>
               <input
                 type="range"
                 min={0}
                 max={120}
-                value={journey.trainB.expectedDelayMinutes}
-                onChange={(e) => handlePatch({ delayB: Number(e.target.value), dataAgeMinutes: 0, dataUnavailable: false })}
+                value={journey.trainB.expectedDelayMinutes ?? 0}
+                onChange={(e) =>
+                  handlePatch({
+                    delayA: journey.trainA.expectedDelayMinutes ?? 0,
+                    delayB: Number(e.target.value),
+                    dataAgeMinutes: 0,
+                    dataUnavailable: false,
+                    apiError: null,
+                  })
+                }
                 className="w-full accent-[#1E73BE]"
               />
             </div>
@@ -477,29 +638,32 @@ export const ConnectionProtectionPage: React.FC = () => {
                 handlePatch({
                   delayA: 0,
                   delayB: 0,
-                  dataAgeMinutes: 0,
+                  dataAgeMinutes: 2,
                   dataUnavailable: false,
+                  apiError: null,
                   dataSource: 'SCHEDULED',
                 })
               }
-              className="px-3 py-2 min-h-[38px] rounded-lg border border-[#1D8A4E]/35 bg-[#1D8A4E]/10 hover:bg-[#1D8A4E]/15 text-xs font-semibold text-[#166E3E] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-lg border border-[#1D8A4E]/35 bg-[#1D8A4E]/10 hover:bg-[#1D8A4E]/15 text-xs font-semibold text-[#166E3E] cursor-pointer"
             >
-              Test SAFE (On Time)
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Fresh SAFE (2m ago)</span>
             </button>
             <button
               type="button"
               onClick={() =>
                 handlePatch({
-                  delayA: 20,
+                  delayA: 15,
                   delayB: 0,
                   dataAgeMinutes: 2,
                   dataUnavailable: false,
+                  apiError: null,
                   dataSource: 'SIMULATED',
                 })
               }
               className="px-3 py-2 min-h-[38px] rounded-lg border border-[#F59E0B]/50 bg-[#FEF3C7] hover:bg-[#FDE68A] text-xs font-semibold text-[#B45309] cursor-pointer"
             >
-              Test RISKY (+20m)
+              Fresh RISKY (+15m)
             </button>
             <button
               type="button"
@@ -509,41 +673,57 @@ export const ConnectionProtectionPage: React.FC = () => {
                   delayB: 0,
                   dataAgeMinutes: 2,
                   dataUnavailable: false,
+                  apiError: null,
                   dataSource: 'SIMULATED',
                 })
               }
               className="px-3 py-2 min-h-[38px] rounded-lg border border-[#D93829]/35 bg-[#D93829]/10 hover:bg-[#D93829]/15 text-xs font-semibold text-[#B8281B] cursor-pointer"
             >
-              Test MISSED (+45m)
+              Fresh MISSED (+45m)
             </button>
             <button
               type="button"
               onClick={() =>
                 handlePatch({
+                  delayA: journey.trainA.expectedDelayMinutes ?? 15,
+                  delayB: journey.trainB.expectedDelayMinutes ?? 0,
                   dataAgeMinutes: 22,
                   dataUnavailable: false,
+                  apiError: null,
                 })
               }
               className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-lg border border-[#64748B]/35 bg-[#F1F5F9] hover:bg-[#E2E8F0] text-xs font-semibold text-[#475569] cursor-pointer"
             >
               <Clock className="w-3.5 h-3.5" />
-              <span>Test UNCERTAIN (Stale 22m)</span>
+              <span>Mock Stale (22m ago → UNCERTAIN)</span>
             </button>
             <button
               type="button"
               onClick={() =>
                 handlePatch({
-                  delayA: 0,
-                  delayB: 0,
-                  dataAgeMinutes: 0,
+                  delayA: null,
+                  dataAgeMinutes: 1,
                   dataUnavailable: false,
-                  dataSource: 'SCHEDULED',
+                  apiError: null,
                 })
               }
-              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-lg border border-[#E3E5EA] bg-white hover:bg-[#F6F4F0] text-xs font-medium text-[#1E2022] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-lg border border-[#64748B]/35 bg-[#F1F5F9] hover:bg-[#E2E8F0] text-xs font-semibold text-[#475569] cursor-pointer"
             >
-              <AlertCircle className="w-3.5 h-3.5 text-[#757982]" />
-              <span>{t.common.reset}</span>
+              <AlertCircle className="w-3.5 h-3.5" />
+              <span>Mock Missing Delay</span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                handlePatch({
+                  dataUnavailable: true,
+                  apiError: 'NTES status timeout (503)',
+                })
+              }
+              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-lg border border-[#D93829]/35 bg-[#D93829]/10 hover:bg-[#D93829]/15 text-xs font-semibold text-[#B8281B] cursor-pointer"
+            >
+              <WifiOff className="w-3.5 h-3.5" />
+              <span>Simulate API Failure</span>
             </button>
           </div>
         </div>

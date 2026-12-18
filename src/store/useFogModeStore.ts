@@ -6,8 +6,9 @@ import {
   ConnectionJourney,
   ConnectionStatus,
   Language,
+  TransferProfileId,
 } from '../types/fogMode';
-import { evaluateConnection } from '../utils/connectionEngine';
+import { evaluateConnection, TRANSFER_PROFILE_MINUTES } from '../utils/connectionEngine';
 
 interface FogModeStore {
   journeys: ConnectionJourney[];
@@ -24,18 +25,23 @@ interface FogModeStore {
   updateDelaysAndBuffers: (
     journeyId: string,
     patch: {
-      delayA?: number;
-      delayB?: number;
+      delayA?: number | null;
+      delayB?: number | null;
       platformA?: string;
       platformB?: string;
       coachA?: string;
       coachB?: string;
+      transferProfile?: TransferProfileId;
+      transferMinutes?: number;
       platformWalkMinutes?: number;
       footbridgeMinutes?: number;
       winterBufferMinutes?: number;
       safetyMarginMinutes?: number;
       dataAgeMinutes?: number;
+      lastUpdatedA?: string | null;
+      lastUpdatedB?: string | null;
       dataUnavailable?: boolean;
+      apiError?: string | null;
       dataSource?: ConnectionJourney['dataSource'];
     }
   ) => void;
@@ -75,16 +81,13 @@ function buildAlertFromEvaluation(
           ? 'Connection Likely Missed'
           : 'Connection Status Uncertain';
 
-  const reason =
-    evalRes.status === 'UNCERTAIN'
-      ? 'Required train telemetry is unavailable or older than 15 minutes.'
-      : `Train A (${journey.trainA.trainNumberOrName}) expected at ${evalRes.predictedArrivalA}, Train B departs at ${evalRes.expectedDepartureB}. Available slack: ${evalRes.availableSlackMinutes} mins.`;
+  const reason = evalRes.reason;
 
   const nextAction =
     evalRes.status === 'SAFE'
       ? 'Continue normal monitoring; share Pickup Mode link if needed.'
       : evalRes.status === 'RISKY'
-        ? 'Prepare luggage early and preview Plan B alternatives.'
+        ? `Prepare luggage early and preview Plan B alternatives before ${evalRes.decisionDeadline}.`
         : evalRes.status === 'MISSED'
           ? 'Open Plan B or Escape Plan immediately and review Refund Assistant.'
           : 'Verify official railway announcement at the junction.';
@@ -95,7 +98,7 @@ function buildAlertFromEvaluation(
     trainLabel: `${journey.trainA.trainNumberOrName} → ${journey.trainB.trainNumberOrName}`,
     status: evalRes.status,
     slackMinutes: evalRes.availableSlackMinutes,
-    delayMinutes: journey.trainA.expectedDelayMinutes,
+    delayMinutes: journey.trainA.expectedDelayMinutes ?? 0,
     title: `${journey.connectingStation}: ${statusText}`,
     reason,
     nextAction,
@@ -125,14 +128,21 @@ export const useFogModeStore = create<FogModeStore>()(
       addJourney: (journey) =>
         set((state) => {
           const evalRes = evaluateConnection(journey);
-          const initialAlert = buildAlertFromEvaluation(journey);
+          const storedJourney: ConnectionJourney = {
+            ...journey,
+            lastKnownStatus:
+              evalRes.status !== 'UNCERTAIN'
+                ? evalRes.status
+                : journey.lastKnownStatus,
+          };
+          const initialAlert = buildAlertFromEvaluation(storedJourney);
           return {
-            journeys: [journey, ...state.journeys],
-            activeJourneyId: journey.id,
+            journeys: [storedJourney, ...state.journeys],
+            activeJourneyId: storedJourney.id,
             alerts: initialAlert ? [initialAlert, ...state.alerts].slice(0, 50) : state.alerts,
             lastKnownStatusByJourney: {
               ...state.lastKnownStatusByJourney,
-              [journey.id]: evalRes.status,
+              [storedJourney.id]: evalRes.status,
             },
           };
         }),
@@ -181,17 +191,50 @@ export const useFogModeStore = create<FogModeStore>()(
       updateDelaysAndBuffers: (journeyId, patch) =>
         set((state) => {
           const prevStatus = state.lastKnownStatusByJourney[journeyId];
+          const nowIso = new Date().toISOString();
+          const ageIso =
+            patch.dataAgeMinutes !== undefined
+              ? new Date(Date.now() - Math.max(0, patch.dataAgeMinutes) * 60000).toISOString()
+              : nowIso;
+
           const nextJourneys = state.journeys.map((j) => {
             if (j.id !== journeyId) return j;
-            const delayA = patch.delayA ?? j.trainA.expectedDelayMinutes;
-            const delayB = patch.delayB ?? j.trainB.expectedDelayMinutes;
+            const prevKnown =
+              evaluateConnection(j).status !== 'UNCERTAIN'
+                ? (evaluateConnection(j).status as Exclude<ConnectionStatus, 'UNCERTAIN'>)
+                : j.lastKnownStatus;
+
+            const delayA =
+              patch.delayA !== undefined ? patch.delayA : j.trainA.expectedDelayMinutes;
+            const delayB =
+              patch.delayB !== undefined ? patch.delayB : j.trainB.expectedDelayMinutes;
             const nextPlatformA = patch.platformA ?? j.trainA.platform;
-            return {
+            const nextProfile = patch.transferProfile ?? j.transferProfile;
+            const nextTransferMins =
+              patch.transferMinutes ??
+              (patch.transferProfile && patch.transferProfile !== 'custom'
+                ? TRANSFER_PROFILE_MINUTES[patch.transferProfile]
+                : j.transferMinutes);
+
+            const isUnavailable = Boolean(patch.dataUnavailable || patch.apiError);
+
+            const candidate: ConnectionJourney = {
               ...j,
               trainA: {
                 ...j.trainA,
-                expectedDelayMinutes: Math.max(0, delayA),
-                runningStatus: delayA > 0 ? ('DELAYED' as const) : ('ON_TIME' as const),
+                expectedDelayMinutes:
+                  delayA === null || delayA === undefined ? delayA : Math.max(0, delayA),
+                lastUpdated:
+                  patch.lastUpdatedA !== undefined
+                    ? patch.lastUpdatedA
+                    : patch.dataAgeMinutes !== undefined
+                      ? ageIso
+                      : nowIso,
+                runningStatus: isUnavailable
+                  ? ('UNAVAILABLE' as const)
+                  : (delayA ?? 0) > 0
+                    ? ('DELAYED' as const)
+                    : ('ON_TIME' as const),
                 previousPlatform:
                   patch.platformA && patch.platformA !== j.trainA.platform
                     ? j.trainA.platform
@@ -201,19 +244,41 @@ export const useFogModeStore = create<FogModeStore>()(
               },
               trainB: {
                 ...j.trainB,
-                expectedDelayMinutes: Math.max(0, delayB),
-                runningStatus: delayB > 0 ? ('DELAYED' as const) : ('ON_TIME' as const),
+                expectedDelayMinutes:
+                  delayB === null || delayB === undefined ? delayB : Math.max(0, delayB),
+                lastUpdated:
+                  patch.lastUpdatedB !== undefined
+                    ? patch.lastUpdatedB
+                    : patch.dataAgeMinutes !== undefined
+                      ? ageIso
+                      : nowIso,
+                runningStatus: isUnavailable
+                  ? ('UNAVAILABLE' as const)
+                  : (delayB ?? 0) > 0
+                    ? ('DELAYED' as const)
+                    : ('ON_TIME' as const),
                 platform: patch.platformB ?? j.trainB.platform,
                 coachPosition: patch.coachB ?? j.trainB.coachPosition,
               },
+              transferProfile: nextProfile,
+              transferMinutes: nextTransferMins,
               platformWalkMinutes: patch.platformWalkMinutes ?? j.platformWalkMinutes,
               footbridgeMinutes: patch.footbridgeMinutes ?? j.footbridgeMinutes,
               winterBufferMinutes: patch.winterBufferMinutes ?? j.winterBufferMinutes,
               safetyMarginMinutes: patch.safetyMarginMinutes ?? j.safetyMarginMinutes,
               lastUpdatedMinutesAgo: patch.dataAgeMinutes ?? 0,
               dataUnavailable: patch.dataUnavailable ?? false,
+              apiError: patch.apiError !== undefined ? patch.apiError : null,
+              lastKnownStatus: prevKnown,
               dataSource: patch.dataSource ?? 'USER_REPORTED',
-              lastUpdatedAtIso: new Date().toISOString(),
+              lastUpdatedAtIso: ageIso,
+            };
+
+            const nextEval = evaluateConnection(candidate);
+            return {
+              ...candidate,
+              lastKnownStatus:
+                nextEval.status !== 'UNCERTAIN' ? nextEval.status : prevKnown,
             };
           });
           const updated = nextJourneys.find((j) => j.id === journeyId);
