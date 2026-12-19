@@ -114,6 +114,44 @@ export const AddConnectionPage: React.FC = () => {
   const [fetchMsgA, setFetchMsgA] = useState('');
   const [fetchingB, setFetchingB] = useState(false);
   const [fetchMsgB, setFetchMsgB] = useState('');
+  const [entryMode, setEntryMode] = useState<'TRAIN' | 'PNR'>('TRAIN');
+  const [lookupPnrA, setLookupPnrA] = useState('');
+  const [lookupPnrB, setLookupPnrB] = useState('');
+  const [fetchingPnr, setFetchingPnr] = useState(false);
+  const [fetchPnrMsg, setFetchPnrMsg] = useState('');
+
+  const handleFetchByPnr = async () => {
+    const a = lookupPnrA.trim();
+    const b = lookupPnrB.trim();
+    if (!/^\d{10}$/.test(a)) {
+      setFetchPnrMsg('Enter a valid 10-digit PNR for Train A.');
+      return;
+    }
+    setFetchingPnr(true);
+    setFetchPnrMsg('');
+    try {
+      const res = await fogApiClient.lookupPnr(a, /^\d{10}$/.test(b) ? b : undefined);
+      if (res?.legA) {
+        if (res.legA.trainNumber) setTrainANumber(res.legA.trainNumber);
+        if (res.legA.from) setFromStationA(res.legA.from);
+        if (res.legA.to) setConnectingStation(res.legA.to);
+        if (res.legA.date) setJourneyDate(res.legA.date);
+      }
+      if (res?.legB) {
+        if (res.legB.trainNumber) setTrainBNumber(res.legB.trainNumber);
+        if (res.legB.from) setConnectingStationB(res.legB.from);
+        if (res.legB.to) setFinalDestination(res.legB.to);
+        if (res.legB.date) setTrainBDate(res.legB.date);
+      }
+      setFetchPnrMsg(
+        `Autofilled (${res?.source || 'API'}) · Ticket: ${res?.ticket_type || 'SEPARATE'}${res?.waitlist_warning ? ' · Waitlist warning' : ''}`
+      );
+    } catch {
+      setFetchPnrMsg('Could not fetch PNR details (check backend API).');
+    } finally {
+      setFetchingPnr(false);
+    }
+  };
 
   const handleFetchTrainA = async () => {
     const num = trainANumber.trim();
@@ -661,10 +699,72 @@ export const AddConnectionPage: React.FC = () => {
               <h2 className="text-lg font-bold text-[var(--fm-text)] uppercase tracking-wide text-sm">
                 First Train
               </h2>
-              <span className="text-xs font-medium text-[var(--fm-text-secondary)]">
-                Quick-fill sample or fetch live RailRadar details
-              </span>
+              <div className="inline-flex rounded-lg border border-[var(--fm-border)] bg-[var(--fm-surface-subtle)] p-0.5 self-start sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => setEntryMode('TRAIN')}
+                  className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                    entryMode === 'TRAIN'
+                      ? 'bg-[#176B52] text-white'
+                      : 'text-[var(--fm-text-secondary)] hover:text-[var(--fm-text)]'
+                  }`}
+                >
+                  Train Number
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEntryMode('PNR')}
+                  className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                    entryMode === 'PNR'
+                      ? 'bg-[#176B52] text-white'
+                      : 'text-[var(--fm-text-secondary)] hover:text-[var(--fm-text)]'
+                  }`}
+                >
+                  PNR Details
+                </button>
+              </div>
             </div>
+
+            {entryMode === 'PNR' && (
+              <div className="p-3.5 rounded-xl bg-[var(--fm-surface-subtle)] border border-[var(--fm-border)] space-y-3">
+                <p className="text-[11px] font-semibold text-[var(--fm-text-secondary)]">
+                  Auto-fill trip details from 10-digit PNR (no passenger names stored)
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={10}
+                    value={lookupPnrA}
+                    onChange={(e) => setLookupPnrA(e.target.value.replace(/\D/g, ''))}
+                    placeholder="Train A PNR (10 digits)"
+                    className="w-full px-3 py-2 text-xs font-mono-tabular border border-[var(--fm-border)] rounded-lg bg-[var(--fm-surface)] text-[var(--fm-text)] focus:outline-none focus:border-[#176B52]"
+                  />
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={10}
+                    value={lookupPnrB}
+                    onChange={(e) => setLookupPnrB(e.target.value.replace(/\D/g, ''))}
+                    placeholder="Train B PNR (optional)"
+                    className="w-full px-3 py-2 text-xs font-mono-tabular border border-[var(--fm-border)] rounded-lg bg-[var(--fm-surface)] text-[var(--fm-text)] focus:outline-none focus:border-[#176B52]"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={handleFetchByPnr}
+                    disabled={fetchingPnr || !lookupPnrA.trim()}
+                    className="px-3.5 py-2 rounded-lg bg-[#176B52] text-white text-xs font-semibold hover:bg-[#104C3B] disabled:opacity-50 cursor-pointer"
+                  >
+                    {fetchingPnr ? 'Fetching PNR...' : 'Fetch PNR Details'}
+                  </button>
+                  {fetchPnrMsg && (
+                    <span className="text-[11px] font-medium text-[#176B52]">{fetchPnrMsg}</span>
+                  )}
+                </div>
+              </div>
+            )}
 
             <div className="p-3.5 rounded-xl bg-[var(--fm-surface-subtle)] border border-[var(--fm-border)] space-y-2">
               <p className="text-[11px] font-semibold text-[var(--fm-text-secondary)]">
