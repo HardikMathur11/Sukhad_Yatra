@@ -6,6 +6,7 @@
 
 **Real-Time Connection-Protection & Journey-Intelligence Platform for Indian Railways**
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-176B52?style=flat-square)](./LICENSE)
 [![React 19](https://img.shields.io/badge/Frontend-React%2019%20%2B%20Vite%208-176B52?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/Language-TypeScript-1B5698?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Three.js](https://img.shields.io/badge/3D%20Engine-Three.js%20%2B%20R3F-14231D?style=flat-square&logo=threedotjs&logoColor=white)](https://threejs.org/)
@@ -13,7 +14,7 @@
 [![Groq AI](https://img.shields.io/badge/AI-Groq%20%2B%20RailRadar-C62828?style=flat-square)](https://groq.com/)
 [![Tests](https://img.shields.io/badge/Tests-29%2F29%20Passing%20(Vitest)-16865D?style=flat-square)](./tests)
 
-[The Problem](#the-problem) · [Key Features](#key-features) · [How Risk Works](#connection-risk-engine--worked-example) · [Architecture](#system--aws-serverless-architecture) · [API Reference](#api-endpoints) · [Quick Start](#quick-start-local-development) · [Deployment](#aws-deployment-sam--amplify)
+[The Problem](#the-problem) · [Key Features](#key-features) · [How Risk Works](#connection-risk-engine--worked-example) · [Architecture](#system--aws-serverless-architecture) · [API Reference](#api-endpoints) · [Quick Start](#quick-start-local-development) · [Deployment](#aws-deployment-sam--amplify) · [License](#license)
 
 </div>
 
@@ -286,3 +287,19 @@ npm run build:backend
 - **Zero Personal PII**: No passenger names or phone numbers are ever stored or returned.
 - **Sanitized Pickup Links (`/p/:token`, `/share/:token`)**: Strictly strips `email` and `pnr` from public responses.
 - **Server-Side Keys Only**: `GROQ_API_KEY`, `GEMINI_API_KEY`, and `RAILRADAR_API_KEY` stay strictly in backend environment variables (`.env*` ignored by [.gitignore](./.gitignore)).
+
+---
+
+## License
+
+This project is licensed under the **MIT License** — see the [LICENSE](./LICENSE) file for details.
+
+---
+
+<div align="center">
+
+**Built with ❤️ by Team Sukhad Yatra**
+
+*Smarter Journeys. Safer Connections.*
+
+</div>

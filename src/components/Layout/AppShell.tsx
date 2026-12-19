@@ -6,6 +6,7 @@ import {
   Bell,
   Globe,
   Grid,
+  Heart,
   Home,
   Route as RouteIcon,
   Settings,
@@ -159,7 +160,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 pb-24 md:pb-16">
+      <main className="flex-1 pb-6 md:pb-12">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-10">
           {!isHome && (
             <div className="mb-6">
@@ -184,15 +185,33 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         </div>
       </main>
 
-      {/* Subtle Footer on Desktop */}
-      <footer className="hidden md:block border-t border-[var(--fm-border)] bg-[var(--fm-surface)] py-5">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10 flex items-center justify-between gap-4 text-xs text-[var(--fm-text-secondary)]">
-          <div className="flex items-center gap-3">
-            <span className="font-semibold text-[var(--fm-text)]">Sukhad Yatra</span>
-            <span>·</span>
+      {/* Branded Footer with Team Attribution & MIT License */}
+      <footer className="border-t border-[var(--fm-border)] bg-[var(--fm-surface)] pt-5 pb-22 md:pb-6">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10 flex flex-col lg:flex-row items-center justify-between gap-4 text-xs text-[var(--fm-text-secondary)]">
+          <div className="flex items-center gap-2.5 flex-wrap justify-center">
+            <span className="font-bold text-[var(--fm-text)]">Sukhad Yatra</span>
+            <span aria-hidden="true">·</span>
             <span>Smarter Journeys. Safer Connections.</span>
           </div>
-          <div className="flex items-center gap-4">
+
+          <div className="inline-flex items-center gap-1.5 font-medium text-[var(--fm-text)]">
+            <span>Built with</span>
+            <Heart
+              className="w-3.5 h-3.5 text-[#C62828] fill-[#C62828] shrink-0"
+              aria-label="love"
+            />
+            <span>
+              by <strong className="font-bold text-[#176B52]">Team Sukhad Yatra</strong>
+            </span>
+            <span aria-hidden="true" className="text-[var(--fm-text-secondary)]">
+              ·
+            </span>
+            <span className="px-2 py-0.5 rounded-md bg-[#1B5698]/10 border border-[#1B5698]/20 text-[11px] font-semibold text-[#1B5698]">
+              MIT License
+            </span>
+          </div>
+
+          <div className="flex items-center gap-4 flex-wrap justify-center">
             <Link to="/about" className="hover:text-[#176B52] transition-colors">
               About &amp; Risk Model
             </Link>
