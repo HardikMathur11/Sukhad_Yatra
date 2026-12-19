@@ -10,6 +10,7 @@ import { DelayHistoryPage } from './pages/DelayHistoryPage';
 import { EscapePlanPage } from './pages/EscapePlanPage';
 import { FeaturesPage } from './pages/FeaturesPage';
 import { FogReplayPage } from './pages/FogReplayPage';
+import { FindTrainsPage } from './pages/FindTrainsPage';
 import { HomePage } from './pages/HomePage';
 import { LiveAlertsPage } from './pages/LiveAlertsPage';
 import { MyJourneyPage } from './pages/MyJourneyPage';
@@ -56,6 +57,7 @@ export default function App() {
                   <Route path="/delay-history" element={<DelayHistoryPage />} />
                   <Route path="/winter-buffer" element={<WinterBufferPage />} />
                   <Route path="/fog-replay" element={<FogReplayPage />} />
+                <Route path="/trains" element={<FindTrainsPage />} />
                   <Route path="/coach-3d" element={<CoachPlatform3DPage />} />
                   <Route path="/features" element={<FeaturesPage />} />
                   <Route path="/about" element={<AboutPage />} />

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowRight,
@@ -66,6 +66,8 @@ function splitLegacyTrainLabel(leg?: TrainLeg): { number: string; name: string }
 export const AddConnectionPage: React.FC = () => {
   const { id } = useParams<{ id?: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const prefillA = (location.state as any)?.prefillTrainA;
   const { journeys, settings, addJourney, updateJourney } = useFogModeStore();
   const { t, lang } = useTranslation();
 
@@ -80,15 +82,17 @@ export const AddConnectionPage: React.FC = () => {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   // Step 1: First Train (Train A) + Journey Date
-  const [trainANumber, setTrainANumber] = useState(initialTrainA.number);
-  const [trainAName, setTrainAName] = useState(initialTrainA.name);
-  const [fromStationA, setFromStationA] = useState(existing?.trainA.fromStation ?? '');
+  const [trainANumber, setTrainANumber] = useState(prefillA?.number || initialTrainA.number);
+  const [trainAName, setTrainAName] = useState(prefillA?.name || initialTrainA.name);
+  const [fromStationA, setFromStationA] = useState(
+    prefillA?.fromStation || existing?.trainA.fromStation || ''
+  );
   const [connectingStation, setConnectingStation] = useState(
-    existing?.connectingStation ?? ''
+    prefillA?.toStation || existing?.connectingStation || ''
   );
   const [journeyDate, setJourneyDate] = useState(existing?.journeyDate ?? todayStr);
   const [scheduledArrivalA, setScheduledArrivalA] = useState(
-    existing?.trainA.scheduledTime ?? '15:50'
+    prefillA?.arrivalTime || existing?.trainA.scheduledTime || '15:50'
   );
   const [delayA, setDelayA] = useState<string>(
     existing ? String(existing.trainA.expectedDelayMinutes ?? 0) : '0'

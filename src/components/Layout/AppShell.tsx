@@ -48,6 +48,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
   const desktopNav = [
     { to: '/', label: 'Home' },
+    { to: '/trains', label: 'Find Trains' },
     { to: '/my-journey', label: 'My Journeys' },
     { to: '/protection', label: 'Train Status' },
     { to: '/features', label: 'Features' },

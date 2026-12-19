@@ -151,6 +151,22 @@ Resources:
       TopicName: FogMode-Alerts
 
   # --- Microservice Lambda Functions ---
+  SearchTrainsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/dist/
+      Handler: lambdas/searchTrains.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TimetableTable
+      Events:
+        SearchTrainsApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogModeApi
+            Path: /trains/between/{from}/{to}
+            Method: GET
+
   GetTrainInfoFunction:
     Type: AWS::Serverless::Function
     Properties:

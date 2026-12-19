@@ -11,6 +11,7 @@ import { handler as simulate } from './lambdas/simulate';
 import { handler as pollTrains } from './lambdas/pollTrains';
 import { handler as predictDelay } from './lambdas/predictDelay';
 import { handler as getTrainInfo } from './lambdas/getTrainInfo';
+import { handler as searchTrains } from './lambdas/searchTrains';
 import { handler as railSewak, isRailSewakConfigured } from './lambdas/railSewak';
 import {
   deleteTripHandler,
@@ -70,6 +71,7 @@ app.patch('/trips/:id', adaptLambda(patchTripHandler));
 app.delete('/trips/:id', adaptLambda(deleteTripHandler));
 app.get('/trips/:id/planb', adaptLambda(planB));
 app.get('/trips/:id/escape', adaptLambda(escapePlan));
+app.get('/trains/between/:from/:to', adaptLambda(searchTrains));
 app.get('/trains/:trainNumber', adaptLambda(getTrainInfo));
 app.post('/pnr', adaptLambda(pnrLookup));
 app.post('/ai/rail-sewak', adaptLambda(railSewak));

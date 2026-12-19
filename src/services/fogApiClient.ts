@@ -148,6 +148,8 @@ export const fogApiClient = {
     request<any>('/pnr', { method: 'POST', body: JSON.stringify({ pnrA, pnrB }) }),
   getTrainInfo: (trainNumber: string) =>
     request<any>(`/trains/${encodeURIComponent(trainNumber)}`),
+  searchTrainsBetween: (from: string, to: string) =>
+    request<any>(`/trains/between/${encodeURIComponent(from)}/${encodeURIComponent(to)}`),
   getShareView: (token: string) => request<any>(`/share/${encodeURIComponent(token)}`),
   simulate: (tripId: string, scenario: string) =>
     request<any>('/admin/simulate', {
