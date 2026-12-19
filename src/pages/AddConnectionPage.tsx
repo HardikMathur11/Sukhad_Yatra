@@ -428,8 +428,6 @@ export const AddConnectionPage: React.FC = () => {
       if (!trainBName.trim()) errs.trainBName = 'Train B name is required.';
       if (!connectingStationB.trim()) {
         errs.connectingStationB = 'Train B connecting station is required.';
-      } else if (connectingStation.trim() && !stationsMatch(connectingStation, connectingStationB)) {
-        errs.connectingStationB = `Train B must connect at the same station as Train A (${connectingStation.trim()}).`;
       }
       if (!finalDestination.trim()) errs.finalDestination = 'Destination station is required.';
       if (!scheduledDepartureB) errs.scheduledDepartureB = 'Scheduled departure time is required.';
@@ -985,6 +983,11 @@ export const AddConnectionPage: React.FC = () => {
                   <p className="text-[11px] text-[#176B52] font-medium mt-1 inline-flex items-center gap-1">
                     <CheckCircle2 className="w-3 h-3" />
                     <span>Matches Train A connecting station</span>
+                  </p>
+                ) : connectingStationB.trim() && connectingStation.trim() ? (
+                  <p className="text-[11px] text-[#B45309] font-medium mt-1 inline-flex items-center gap-1">
+                    <AlertCircle className="w-3 h-3" />
+                    <span>Different station from Train A — allow extra transfer time.</span>
                   </p>
                 ) : null}
               </div>
