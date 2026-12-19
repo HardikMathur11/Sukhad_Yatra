@@ -410,28 +410,28 @@ export function getStatusMeta(status: ConnectionStatus, lang: Language = 'en') {
     { color: string; bgSoft: string; borderSoft: string; textColor: string }
   > = {
     SAFE: {
-      color: '#1D8A4E',
-      bgSoft: 'bg-[#1D8A4E]/10',
-      borderSoft: 'border-[#1D8A4E]/30',
-      textColor: 'text-[#166E3E]',
+      color: '#16865D',
+      bgSoft: 'bg-[#16865D]/10',
+      borderSoft: 'border-[#16865D]/30',
+      textColor: 'text-[#106646]',
     },
     RISKY: {
-      color: '#D97706',
-      bgSoft: 'bg-[#FEF3C7]',
-      borderSoft: 'border-[#F59E0B]/45',
-      textColor: 'text-[#B45309]',
+      color: '#D98218',
+      bgSoft: 'bg-[#D98218]/12',
+      borderSoft: 'border-[#D98218]/38',
+      textColor: 'text-[#9E5B08]',
     },
     MISSED: {
-      color: '#D93829',
-      bgSoft: 'bg-[#D93829]/10',
-      borderSoft: 'border-[#D93829]/35',
-      textColor: 'text-[#B8281B]',
+      color: '#C62828',
+      bgSoft: 'bg-[#C62828]/10',
+      borderSoft: 'border-[#C62828]/30',
+      textColor: 'text-[#9E1C1C]',
     },
     UNCERTAIN: {
-      color: '#64748B',
-      bgSoft: 'bg-[#64748B]/12',
-      borderSoft: 'border-[#64748B]/30',
-      textColor: 'text-[#475569]',
+      color: '#1B5698',
+      bgSoft: 'bg-[#1B5698]/10',
+      borderSoft: 'border-[#1B5698]/28',
+      textColor: 'text-[#1B5698]',
     },
   };
 

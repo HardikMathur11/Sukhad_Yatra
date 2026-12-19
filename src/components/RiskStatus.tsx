@@ -12,42 +12,44 @@ export interface RiskStatusProps {
   className?: string;
 }
 
+const RISK_COPY_HEADLINE: Record<ConnectionStatus, string> = {
+  SAFE: 'Your connection looks safe.',
+  RISKY: 'Your connection needs attention.',
+  MISSED: 'You may miss your connecting train.',
+  UNCERTAIN: "We couldn't verify the latest train information.",
+};
+
 const RISK_STYLE_MAP: Record<
   ConnectionStatus,
   {
-    colorHex: string;
     pillClass: string;
     cardClass: string;
-    dotClass: string;
+    iconBoxClass: string;
     Icon: React.ComponentType<{ className?: string }>;
   }
 > = {
   SAFE: {
-    colorHex: '#1D8A4E',
-    pillClass: 'bg-[#1D8A4E]/10 border-[#1D8A4E]/35 text-[#166E3E]',
-    cardClass: 'bg-[#1D8A4E]/8 border-[#1D8A4E]/30 text-[#166E3E]',
-    dotClass: 'bg-[#1D8A4E]',
+    pillClass: 'bg-[#16865D]/10 border-[#16865D]/30 text-[#106646]',
+    cardClass: 'bg-[#16865D]/[0.06] border-[#16865D]/28 border-l-4 border-l-[#16865D]',
+    iconBoxClass: 'bg-[#16865D] text-white',
     Icon: CheckCircle2,
   },
   RISKY: {
-    colorHex: '#D97706',
-    pillClass: 'bg-[#FEF3C7] border-[#F59E0B]/50 text-[#B45309]',
-    cardClass: 'bg-[#FFFBEB] border-[#F59E0B]/45 text-[#B45309]',
-    dotClass: 'bg-[#D97706]',
+    pillClass: 'bg-[#D98218]/12 border-[#D98218]/38 text-[#9E5B08]',
+    cardClass: 'bg-[#D98218]/[0.07] border-[#D98218]/35 border-l-4 border-l-[#D98218]',
+    iconBoxClass: 'bg-[#D98218] text-white',
     Icon: AlertTriangle,
   },
   MISSED: {
-    colorHex: '#D93829',
-    pillClass: 'bg-[#D93829]/10 border-[#D93829]/35 text-[#B8281B]',
-    cardClass: 'bg-[#D93829]/8 border-[#D93829]/30 text-[#B8281B]',
-    dotClass: 'bg-[#D93829]',
+    pillClass: 'bg-[#C62828]/10 border-[#C62828]/30 text-[#9E1C1C]',
+    cardClass: 'bg-[#C62828]/[0.06] border-[#C62828]/28 border-l-4 border-l-[#C62828]',
+    iconBoxClass: 'bg-[#C62828] text-white',
     Icon: XCircle,
   },
   UNCERTAIN: {
-    colorHex: '#64748B',
-    pillClass: 'bg-[#64748B]/12 border-[#64748B]/35 text-[#475569]',
-    cardClass: 'bg-[#F1F5F9] border-[#CBD5E1] text-[#475569]',
-    dotClass: 'bg-[#64748B]',
+    pillClass: 'bg-[#1B5698]/10 border-[#1B5698]/28 text-[#1B5698]',
+    cardClass: 'bg-[#1B5698]/[0.05] border-dashed border-[#1B5698]/35 border-l-4 border-l-[#1B5698]',
+    iconBoxClass: 'bg-[#1B5698] text-white',
     Icon: HelpCircle,
   },
 };
@@ -64,24 +66,34 @@ export const RiskStatus: React.FC<RiskStatusProps> = ({
   const style = RISK_STYLE_MAP[status];
   const Icon = style.Icon;
   const label = t.status[status];
-  const summary = subtitle ?? t.statusSummary[status];
+  const summary =
+    subtitle ??
+    (lang && lang !== 'en' ? t.statusSummary[status] : RISK_COPY_HEADLINE[status]);
 
   if (variant === 'card') {
     return (
       <div
         role="status"
         aria-live="polite"
-        className={`rounded-xl border p-4 flex items-start gap-3 ${style.cardClass} ${className}`}
+        className={`rounded-xl border p-4 sm:p-5 flex items-start gap-3.5 transition-colors duration-200 ${style.cardClass} ${className}`}
       >
-        <div className="mt-0.5 shrink-0">
+        <div
+          className={`mt-0.5 shrink-0 w-9 h-9 rounded-lg flex items-center justify-center ${style.iconBoxClass}`}
+        >
           <Icon className="w-5 h-5" />
         </div>
-        <div className="min-w-0 space-y-0.5">
+        <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className={`w-2 h-2 rounded-full ${style.dotClass}`} />
-            <span className="text-xs font-bold tracking-wide uppercase">{label}</span>
+            <span className="text-xs font-bold tracking-wider uppercase text-[var(--fm-text)]">
+              {label}
+            </span>
+            {(!lang || lang === 'en') && (
+              <span className="text-xs font-semibold text-[var(--fm-text-secondary)]">
+                — {RISK_COPY_HEADLINE[status]}
+              </span>
+            )}
           </div>
-          <p className="text-xs sm:text-sm font-medium text-[#1E2022] leading-snug">
+          <p className="text-xs sm:text-sm font-medium text-[var(--fm-text)] leading-relaxed">
             {summary}
           </p>
         </div>
@@ -91,7 +103,7 @@ export const RiskStatus: React.FC<RiskStatusProps> = ({
 
   const sizeClass =
     size === 'sm'
-      ? 'px-2.5 py-1 text-xs gap-1.5'
+      ? 'px-2.5 py-1 text-[11px] gap-1.5'
       : size === 'lg'
         ? 'px-3.5 py-2 text-sm gap-2'
         : 'px-3 py-1.5 text-xs gap-1.5';
@@ -100,9 +112,8 @@ export const RiskStatus: React.FC<RiskStatusProps> = ({
     <span
       role="status"
       aria-label={`Connection risk: ${label}`}
-      className={`inline-flex items-center font-bold rounded-lg border whitespace-nowrap shrink-0 ${sizeClass} ${style.pillClass} ${className}`}
+      className={`inline-flex items-center font-bold rounded-md border whitespace-nowrap shrink-0 transition-colors duration-200 ${sizeClass} ${style.pillClass} ${className}`}
     >
-      <span className={`w-2 h-2 rounded-full shrink-0 ${style.dotClass}`} />
       <Icon className={size === 'lg' ? 'w-4 h-4 shrink-0' : 'w-3.5 h-3.5 shrink-0'} />
       <span>{label}</span>
     </span>

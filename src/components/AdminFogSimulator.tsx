@@ -47,24 +47,23 @@ export const AdminFogSimulator: React.FC<AdminFogSimulatorProps> = ({
   };
 
   return (
-    <section className="bg-white border border-[#E3E5EA] shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-5 space-y-4">
+    <section className="bg-[var(--fm-surface)] border border-[var(--fm-border)] rounded-xl p-5 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="space-y-0.5">
+        <div className="space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#1E2022] text-white text-[10px] font-bold uppercase tracking-wide">
-              <ShieldAlert className="w-3 h-3 text-[#F39848]" />
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#C62828] text-white text-[10px] font-bold uppercase tracking-wide">
+              <ShieldAlert className="w-3 h-3" />
               Admin Only
             </span>
-            <span className="px-2 py-0.5 rounded bg-[#FEF3C7] border border-[#F59E0B]/45 text-[10px] font-bold text-[#B45309]">
+            <span className="px-2 py-0.5 rounded-md bg-[#1B5698]/10 border border-[#1B5698]/25 text-[10px] font-bold text-[#1B5698]">
               SIMULATED REPLAY
             </span>
           </div>
-          <h3 className="text-sm sm:text-base font-bold text-[#1E2022]">
-            Fog Replay Simulator (5 Scenarios)
+          <h3 className="text-sm sm:text-base font-bold text-[var(--fm-text)]">
+            Scenario Replay Simulator (5 Scenarios)
           </h3>
-          <p className="text-xs text-[#757982]">
-            Updates the monitoring dashboard automatically to demonstrate SAFE, RISKY, MISSED, and
-            UNCERTAIN states.
+          <p className="text-xs text-[var(--fm-text-secondary)]">
+            Steps through SAFE, RISKY, MISSED, and UNCERTAIN telemetry scenarios on the dashboard.
           </p>
         </div>
 
@@ -78,10 +77,10 @@ export const AdminFogSimulator: React.FC<AdminFogSimulatorProps> = ({
               setAdminUnlocked(true);
             }
           }}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg border text-xs font-semibold cursor-pointer self-start sm:self-auto ${
+          className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg border text-xs font-semibold cursor-pointer self-start sm:self-auto transition-colors ${
             adminUnlocked
-              ? 'bg-[#FDF0ED] border-[#EB5E4C] text-[#D94E38]'
-              : 'bg-[#F6F4F0] border-[#E5E2DC] text-[#1E2022] hover:bg-[#FDF0ED]'
+              ? 'bg-[#176B52]/10 border-[#176B52] text-[#104C3B]'
+              : 'bg-[var(--fm-surface-subtle)] border-[var(--fm-border)] text-[var(--fm-text)] hover:border-[#176B52]/50'
           }`}
         >
           {adminUnlocked ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
@@ -90,7 +89,7 @@ export const AdminFogSimulator: React.FC<AdminFogSimulatorProps> = ({
       </div>
 
       {adminUnlocked && (
-        <div className="space-y-4 pt-2 border-t border-[#E3E5EA]">
+        <div className="space-y-4 pt-3 border-t border-[var(--fm-border)]">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
             {ADMIN_REPLAY_SCENARIOS.map((sc) => {
               const active = sc.id === scenarioId;
@@ -99,32 +98,34 @@ export const AdminFogSimulator: React.FC<AdminFogSimulatorProps> = ({
                   key={sc.id}
                   type="button"
                   onClick={() => startScenario(sc.id)}
-                  className={`p-3 rounded-xl border text-left transition-colors cursor-pointer ${
+                  className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${
                     active
-                      ? 'border-[#EB5E4C] bg-[#FDF0ED]'
-                      : 'border-[#E3E5EA] bg-[#F6F4F0] hover:bg-white'
+                      ? 'border-[#176B52] bg-[#176B52]/10'
+                      : 'border-[var(--fm-border)] bg-[var(--fm-surface-subtle)] hover:bg-[var(--fm-surface)]'
                   }`}
                 >
-                  <p className={`text-xs font-bold ${active ? 'text-[#D94E38]' : 'text-[#1E2022]'}`}>
+                  <p className={`text-xs font-bold ${active ? 'text-[#104C3B]' : 'text-[var(--fm-text)]'}`}>
                     {sc.title}
                   </p>
-                  <p className="text-[11px] text-[#757982] mt-1 line-clamp-2">{sc.subtitle}</p>
+                  <p className="text-[11px] text-[var(--fm-text-secondary)] mt-1 line-clamp-2">
+                    {sc.subtitle}
+                  </p>
                 </button>
               );
             })}
           </div>
 
-          <div className="p-3.5 rounded-xl bg-[#FEF3C7]/60 border border-[#F59E0B]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="p-3.5 rounded-lg bg-[var(--fm-surface-subtle)] border border-[var(--fm-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-0.5 text-xs">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="px-1.5 py-0.5 rounded bg-[#B45309] text-white text-[10px] font-bold">
+                <span className="px-2 py-0.5 rounded-md bg-[#1B5698] text-white text-[10px] font-bold">
                   SIMULATED
                 </span>
-                <strong className="text-[#1E2022]">
+                <strong className="text-[var(--fm-text)]">
                   Step {frameIndex + 1}/{scenario.keyframes.length} · Train A +{currentFrame.trainADelay}m · Age {currentFrame.dataAgeMinutes}m
                 </strong>
               </div>
-              <p className="text-[#52565E]">{currentFrame.noteKey}</p>
+              <p className="text-[var(--fm-text-secondary)]">{currentFrame.noteKey}</p>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
@@ -139,7 +140,7 @@ export const AdminFogSimulator: React.FC<AdminFogSimulatorProps> = ({
                   }
                   setPlaying((p) => !p);
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg bg-[#F06A54] hover:bg-[#E05943] text-white text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg bg-[#176B52] hover:bg-[#104C3B] text-white text-xs font-semibold cursor-pointer"
               >
                 {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                 <span>{playing ? 'Pause' : 'Play'}</span>
@@ -152,7 +153,7 @@ export const AdminFogSimulator: React.FC<AdminFogSimulatorProps> = ({
                   onApplyFrame(scenario.keyframes[0]);
                   onStopReset?.();
                 }}
-                className="inline-flex items-center gap-1 px-3 py-2 min-h-[38px] rounded-lg border border-[#E3E5EA] bg-white hover:bg-[#F6F4F0] text-xs font-medium text-[#1E2022] cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-2 min-h-[38px] rounded-lg border border-[var(--fm-border)] bg-[var(--fm-surface)] hover:bg-[var(--fm-surface-subtle)] text-xs font-medium text-[var(--fm-text)] cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Restart</span>

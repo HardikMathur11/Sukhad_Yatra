@@ -25,7 +25,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
           ? XCircle
           : HelpCircle;
 
-  const padding = size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-xs';
+  const padding = size === 'sm' ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs';
 
   return (
     <span

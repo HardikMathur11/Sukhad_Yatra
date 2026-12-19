@@ -1,18 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
+  Activity,
   ArrowLeft,
   Bell,
   Globe,
-  HelpCircle,
+  Grid,
   Home,
   Route as RouteIcon,
-  User,
+  Settings,
 } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { LANGUAGE_OPTIONS } from '../../i18n/translations';
 import { useFogModeStore } from '../../store/useFogModeStore';
 import { Language } from '../../types/fogMode';
+import { FogModeLogo } from '../FogModeLogo';
+import { RailSewakWidget } from '../RailSewakWidget';
 import { SmartAlertToast } from '../SmartAlertToast';
 
 interface AppShellProps {
@@ -39,89 +42,89 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     };
   }, []);
 
-  const theme = (settings as any).theme || 'light';
-  const themeBg =
-    theme === 'night'
-      ? 'bg-[#0B1120] text-[#F1F5F9]'
-      : theme === 'dark'
-        ? 'bg-[#18181B] text-[#F4F4F5]'
-        : 'bg-[#EEF0F3] text-[#1E2022]';
-
+  const theme = settings.theme || 'light';
   const unreadCount = alerts.filter((a) => !a.read).length;
   const isHome = location.pathname === '/';
 
-  const navItems = [
-    { to: '/', label: t.bottomNav.home, icon: Home },
-    { to: '/my-journey', label: t.bottomNav.myJourney, icon: RouteIcon },
-    { to: '/alerts', label: t.bottomNav.alerts, icon: Bell, badge: unreadCount },
-    { to: '/settings', label: t.bottomNav.help, icon: HelpCircle },
+  const desktopNav = [
+    { to: '/', label: 'Home' },
+    { to: '/my-journey', label: 'My Journeys' },
+    { to: '/protection', label: 'Train Status' },
+    { to: '/features', label: 'Features' },
+    { to: '/about', label: 'About' },
   ];
 
+  const mobileNav = [
+    { to: '/', label: t.bottomNav.home, icon: Home },
+    { to: '/my-journey', label: 'Journeys', icon: RouteIcon },
+    { to: '/protection', label: 'Status', icon: Activity },
+    { to: '/features', label: 'Tools', icon: Grid },
+    { to: '/alerts', label: t.bottomNav.alerts, icon: Bell, badge: unreadCount },
+  ];
+
+  const isRouteActive = (to: string) =>
+    to === '/' ? location.pathname === '/' : location.pathname.startsWith(to);
+
   return (
-    <div data-theme={theme} className={`min-h-screen ${themeBg} flex flex-col`}>
+    <div
+      data-theme={theme}
+      className="min-h-screen bg-[var(--fm-bg)] text-[var(--fm-text)] flex flex-col transition-colors duration-200"
+    >
       {!isOnline && (
         <div
           role="status"
           aria-live="polite"
-          className="bg-[#B86E00] text-white text-xs font-semibold text-center py-1.5 px-4"
+          className="bg-[#9F6813] text-white text-xs font-semibold text-center py-1.5 px-4"
         >
-          Offline mode — showing cached journey & timetable data.
+          Offline mode — showing cached journey &amp; timetable data.
         </div>
       )}
-      {/* Sticky Coral-to-Amber Top Header matching Reference */}
-      <header className="sticky top-0 z-30 h-14 bg-gradient-to-r from-[#EB5E4C] to-[#F39848] shadow-[0_1px_4px_rgba(0,0,0,0.08)]">
+
+      {/* Clean Groww-inspired Top Navigation Bar */}
+      <header className="sticky top-0 z-30 h-16 bg-[var(--fm-surface)]/95 backdrop-blur-md border-b border-[var(--fm-border)]">
         <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
-          {/* Brand: Small Fog Mode text only */}
           <Link
             to="/"
-            className="text-base font-bold tracking-tight text-white whitespace-nowrap shrink-0"
+            className="shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#176B52] rounded-xl"
           >
-            {t.brand}
+            <FogModeLogo size="sm" />
           </Link>
 
-          {/* Desktop Navigation Links */}
+          {/* Desktop Primary Navigation */}
           <nav
             aria-label="Primary Navigation"
-            className="hidden md:flex items-center gap-6 text-sm font-medium"
+            className="hidden md:flex items-center gap-1 text-sm font-medium"
           >
-            {navItems.map((item) => {
-              const active =
-                item.to === '/'
-                  ? location.pathname === '/'
-                  : location.pathname.startsWith(item.to);
+            {desktopNav.map((item) => {
+              const active = isRouteActive(item.to);
               return (
                 <Link
                   key={item.to}
                   to={item.to}
-                  className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${
+                  className={`px-3.5 py-2 rounded-xl whitespace-nowrap transition-colors ${
                     active
-                      ? 'border-white text-white font-semibold'
-                      : 'border-transparent text-white/85 hover:text-white'
+                      ? 'bg-[#176B52]/10 text-[#104C3B] font-semibold'
+                      : 'text-[var(--fm-text-secondary)] hover:text-[var(--fm-text)] hover:bg-[var(--fm-surface-subtle)]'
                   }`}
                 >
                   {item.label}
-                  {item.badge ? (
-                    <span className="ml-1.5 text-xs font-mono-tabular text-white font-bold">
-                      ({item.badge})
-                    </span>
-                  ) : null}
                 </Link>
               );
             })}
           </nav>
 
-          {/* Right Controls: Language Selector, Notifications, Profile/Settings */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <div className="inline-flex items-center gap-1.5 px-2.5 h-9 rounded-lg border border-white/30 bg-white text-[#1E2022]">
-              <Globe className="w-3.5 h-3.5 text-[#EB5E4C] shrink-0" />
+          {/* Right Controls: Language Selector, Alerts, Profile/Settings */}
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="inline-flex items-center gap-1.5 px-2.5 h-9 rounded-xl border border-[var(--fm-border)] bg-[var(--fm-surface-subtle)] text-[var(--fm-text)]">
+              <Globe className="w-3.5 h-3.5 text-[#176B52] shrink-0" />
               <select
                 aria-label="Language"
                 value={lang}
                 onChange={(e) => setLanguage(e.target.value as Language)}
-                className="bg-transparent text-xs font-medium text-[#1E2022] focus:outline-none cursor-pointer"
+                className="bg-transparent text-xs font-medium text-[var(--fm-text)] focus:outline-none cursor-pointer"
               >
                 {LANGUAGE_OPTIONS.map((opt) => (
-                  <option key={opt.code} value={opt.code}>
+                  <option key={opt.code} value={opt.code} className="text-[#17231F] bg-white">
                     {opt.nativeLabel}
                   </option>
                 ))}
@@ -132,11 +135,11 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               type="button"
               onClick={() => navigate('/alerts')}
               aria-label={t.bottomNav.alerts}
-              className="relative min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg border border-white/30 bg-white/15 hover:bg-white/25 text-white transition-colors cursor-pointer"
+              className="relative hidden sm:flex min-w-[38px] min-h-[38px] items-center justify-center rounded-xl border border-[var(--fm-border)] bg-[var(--fm-surface)] hover:bg-[var(--fm-surface-subtle)] text-[var(--fm-text)] transition-colors cursor-pointer"
             >
-              <Bell className="w-4 h-4 text-white" />
+              <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#1E2022] text-white text-[10px] font-bold font-mono-tabular flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#C62828] text-white text-[10px] font-bold font-mono-tabular flex items-center justify-center">
                   {unreadCount}
                 </span>
               )}
@@ -146,19 +149,19 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               type="button"
               onClick={() => navigate('/settings')}
               aria-label={t.features.settingsHelp.title}
-              className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg border border-white/30 bg-white/15 hover:bg-white/25 text-white transition-colors cursor-pointer"
+              className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl border border-[var(--fm-border)] bg-[var(--fm-surface)] hover:bg-[var(--fm-surface-subtle)] text-[var(--fm-text)] transition-colors cursor-pointer"
             >
-              <User className="w-4 h-4 text-white" />
+              <Settings className="w-4 h-4" />
             </button>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 pb-20 md:pb-10">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-7">
+      <main className="flex-1 pb-24 md:pb-16">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
           {!isHome && (
-            <div className="mb-4">
+            <div className="mb-6">
               <button
                 type="button"
                 onClick={() => {
@@ -168,7 +171,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                     navigate('/');
                   }
                 }}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E73BE] hover:underline min-h-[36px] pr-2 cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#176B52] hover:text-[#104C3B] hover:underline min-h-[36px] pr-2 cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>{t.back}</span>
@@ -180,30 +183,49 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation matching Reference */}
+      {/* Subtle Footer on Desktop */}
+      <footer className="hidden md:block border-t border-[var(--fm-border)] bg-[var(--fm-surface)] py-5">
+        <div className="max-w-6xl mx-auto px-6 flex items-center justify-between gap-4 text-xs text-[var(--fm-text-secondary)]">
+          <div className="flex items-center gap-3">
+            <span className="font-semibold text-[var(--fm-text)]">Sukhad Yatra</span>
+            <span>·</span>
+            <span>Smarter Journeys. Safer Connections.</span>
+          </div>
+          <div className="flex items-center gap-4">
+            <Link to="/about" className="hover:text-[#176B52] transition-colors">
+              About &amp; Risk Model
+            </Link>
+            <Link to="/features" className="hover:text-[#176B52] transition-colors">
+              All Tools
+            </Link>
+            <Link to="/settings" className="hover:text-[#176B52] transition-colors">
+              Settings &amp; Helplines
+            </Link>
+          </div>
+        </div>
+      </footer>
+
+      {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Bottom Navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-[#E3E5EA] pb-safe"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[var(--fm-surface)]/95 backdrop-blur-md border-t border-[var(--fm-border)] pb-safe"
       >
-        <div className="grid grid-cols-4 h-14">
-          {navItems.map((item) => {
+        <div className="grid grid-cols-5 h-15">
+          {mobileNav.map((item) => {
             const Icon = item.icon;
-            const active =
-              item.to === '/'
-                ? location.pathname === '/'
-                : location.pathname.startsWith(item.to);
+            const active = isRouteActive(item.to);
             return (
               <Link
                 key={item.to}
                 to={item.to}
-                className={`relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium whitespace-nowrap ${
-                  active ? 'text-[#EB5E4C] font-semibold' : 'text-[#8C9199]'
+                className={`relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium whitespace-nowrap transition-colors ${
+                  active ? 'text-[#176B52] font-bold' : 'text-[var(--fm-text-secondary)]'
                 }`}
               >
                 <Icon className="w-5 h-5" />
                 <span>{item.label}</span>
                 {item.badge ? (
-                  <span className="absolute top-1.5 right-[24%] min-w-[15px] h-[15px] px-1 rounded-full bg-[#EB5E4C] text-white text-[9px] font-bold font-mono-tabular flex items-center justify-center">
+                  <span className="absolute top-1.5 right-[22%] min-w-[15px] h-[15px] px-1 rounded-full bg-[#C62828] text-white text-[9px] font-bold font-mono-tabular flex items-center justify-center">
                     {item.badge}
                   </span>
                 ) : null}
@@ -212,6 +234,9 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           })}
         </div>
       </nav>
+
+      {/* Floating Rail Sewak AI Assistant */}
+      <RailSewakWidget />
     </div>
   );
 };

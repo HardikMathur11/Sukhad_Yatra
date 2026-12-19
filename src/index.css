@@ -2,30 +2,64 @@
 
 @layer base {
   :root {
-    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-    --bg-canvas: #EEF0F3;
-    --bg-card: #FFFFFF;
-    --bg-slot: #F6F4F0;
-    --primary-coral: #F06A54;
-    --primary-coral-hover: #E05943;
-    --header-coral: #EB5E4C;
-    --header-amber: #F39848;
-    --coral-tint: #FDF0ED;
-    --link-blue: #1E73BE;
-    --safe-green: #1D8A4E;
-    --risk-orange: #E07A22;
-    --missed-red: #D93829;
+
+    /* Sukhad Yatra Synchronized Indian Railways Palette
+       Primary Forest Green (#176B52), Railway Blue (#1B5698), Crimson Red (#C62828),
+       Warm Amber (#D98218), Clean White (#FFFFFF), Warm Off-White (#F7F8F4) */
+    --fm-primary: #176B52;
+    --fm-primary-dark: #104C3B;
+    --fm-primary-deep: #14231D;
+    --fm-primary-soft: rgba(23, 107, 82, 0.09);
+    --fm-rail-blue: #1B5698;
+    --fm-rail-red: #C62828;
+    --fm-rail-amber: #D98218;
+    --fm-bg: #F7F8F4;
+    --fm-surface: #FFFFFF;
+    --fm-surface-subtle: #F1F4F0;
+    --fm-text: #14231D;
+    --fm-text-secondary: #5B6B63;
+    --fm-border: #E2E6DE;
+
+    --bg-canvas: var(--fm-bg);
+    --bg-card: var(--fm-surface);
+    --bg-slot: var(--fm-surface-subtle);
+  }
+
+  [data-theme='dark'] {
+    --fm-bg: #111A16;
+    --fm-surface: #17221D;
+    --fm-surface-subtle: #1D2B24;
+    --fm-text: #F7F8F4;
+    --fm-text-secondary: #A9B7AF;
+    --fm-border: #283A32;
+    --fm-primary-soft: rgba(23, 107, 82, 0.22);
+  }
+
+  [data-theme='night'] {
+    --fm-bg: #0C1411;
+    --fm-surface: #121D18;
+    --fm-surface-subtle: #182720;
+    --fm-text: #F7F8F4;
+    --fm-text-secondary: #9FB0A7;
+    --fm-border: #22342C;
+    --fm-primary-soft: rgba(23, 107, 82, 0.26);
+  }
+
+  html {
+    scroll-behavior: smooth;
   }
 
   html,
   body {
-    background-color: #EEF0F3;
-    color: #1E2022;
+    background-color: var(--fm-bg);
+    color: var(--fm-text);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -57,14 +91,95 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #EEF0F3;
+  background: var(--fm-bg);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #C8CDD5;
+  background: #C6CEC5;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #9EA5B0;
+  background: #9CA89E;
+}
+
+/* Cinematic 3.9s 3D Intro Keyframes */
+@keyframes syEnvFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes syBrandReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes syFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes syShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.sy-env-in {
+  animation: syEnvFadeIn 450ms ease-out forwards;
+}
+
+.sy-brand-reveal {
+  opacity: 0;
+  animation: syBrandReveal 650ms cubic-bezier(0.22, 1, 0.36, 1) 2.45s forwards;
+}
+
+.fm-animate-page {
+  animation: syFadeUp 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fm-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--fm-surface-subtle) 25%,
+    #e5e8e1 50%,
+    var(--fm-surface-subtle) 75%
+  );
+  background-size: 200% 100%;
+  animation: syShimmer 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .sy-env-in,
+  .sy-brand-reveal,
+  .fm-animate-page,
+  .fm-skeleton {
+    animation: none !important;
+    transition: none !important;
+  }
+  .sy-brand-reveal {
+    opacity: 1 !important;
+  }
 }

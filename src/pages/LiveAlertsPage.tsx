@@ -77,23 +77,23 @@ export const LiveAlertsPage: React.FC = () => {
     <div className="max-w-4xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E73BE]">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#176B52]">
             <Radio className="w-3.5 h-3.5" />
             <span>{t.alertsUi.backendReadyBadge}</span>
           </span>
-          <h1 className="text-2xl font-bold text-[#1E2022] mt-1">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--fm-text)] mt-1">
             {t.features.liveAlerts.title}
           </h1>
-          <p className="text-sm text-[#757982] mt-1">{t.features.liveAlerts.desc}</p>
+          <p className="text-sm text-[var(--fm-text-secondary)] mt-1">{t.features.liveAlerts.desc}</p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
             onClick={markAllAlertsRead}
-            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-lg border border-[#E3E5EA] bg-white hover:bg-[#F6F4F0] text-xs font-medium text-[#1E2022] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-xl border border-[var(--fm-border)] bg-[var(--fm-surface)] hover:bg-[var(--fm-surface-subtle)] text-xs font-medium text-[var(--fm-text)] cursor-pointer transition-colors"
           >
-            <CheckCheck className="w-3.5 h-3.5 text-[#1E73BE]" />
+            <CheckCheck className="w-3.5 h-3.5 text-[#176B52]" />
             <span>{t.common.markAllRead}</span>
           </button>
           <button
@@ -102,7 +102,7 @@ export const LiveAlertsPage: React.FC = () => {
               clearAlerts();
               setSimNotice('');
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-lg border border-[#E3E5EA] bg-white hover:bg-[#D93829]/10 text-xs font-medium text-[#D93829] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-xl border border-[#C62828]/30 bg-[var(--fm-surface)] hover:bg-[#C62828]/8 text-xs font-medium text-[#C62828] cursor-pointer transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>{t.common.clearAll}</span>
@@ -111,16 +111,17 @@ export const LiveAlertsPage: React.FC = () => {
       </div>
 
       {/* Mock Notification Trigger Bar (validates deduplication & state transitions) */}
-      <section className="bg-white border border-[#E3E5EA] shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-4 space-y-3">
+      <section className="bg-[var(--fm-surface)] border border-[var(--fm-border)] shadow-sm rounded-xl p-4 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-bold text-[#1E2022]">Mock Smart Alert Tester</h2>
-            <p className="text-xs text-[#757982]">
-              Simulates status transitions for <strong className="text-[#1E2022]">{activeJourney.trainA.trainNumberOrName}</strong>. Repeated identical states are suppressed automatically.
+            <h2 className="text-sm font-bold text-[var(--fm-text)]">Test Travel Alerts</h2>
+            <p className="text-xs text-[var(--fm-text-secondary)]">
+              Try sample alert changes for{' '}
+              <strong className="text-[var(--fm-text)]">{activeJourney.trainA.trainNumberOrName}</strong>. Duplicate alerts are hidden automatically.
             </p>
           </div>
           {simNotice && (
-            <span className="text-xs font-semibold text-[#EB5E4C]">{simNotice}</span>
+            <span className="text-xs font-semibold text-[#176B52]">{simNotice}</span>
           )}
         </div>
 
@@ -128,28 +129,28 @@ export const LiveAlertsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => triggerMockAlert(0, 2)}
-            className="px-3 py-1.5 min-h-[36px] rounded-lg border border-[#1D8A4E]/35 bg-[#1D8A4E]/10 text-xs font-semibold text-[#166E3E] cursor-pointer"
+            className="px-3 py-1.5 min-h-[36px] rounded-lg border border-[#16865D]/30 bg-[#16865D]/10 text-xs font-semibold text-[#106646] cursor-pointer"
           >
             Trigger SAFE (0m late)
           </button>
           <button
             type="button"
             onClick={() => triggerMockAlert(15, 2)}
-            className="px-3 py-1.5 min-h-[36px] rounded-lg border border-[#F59E0B]/50 bg-[#FEF3C7] text-xs font-semibold text-[#B45309] cursor-pointer"
+            className="px-3 py-1.5 min-h-[36px] rounded-lg border border-[#D98218]/38 bg-[#D98218]/12 text-xs font-semibold text-[#9E5B08] cursor-pointer"
           >
             Trigger RISKY (+15m)
           </button>
           <button
             type="button"
             onClick={() => triggerMockAlert(45, 2)}
-            className="px-3 py-1.5 min-h-[36px] rounded-lg border border-[#D93829]/35 bg-[#D93829]/10 text-xs font-semibold text-[#B8281B] cursor-pointer"
+            className="px-3 py-1.5 min-h-[36px] rounded-lg border border-[#C62828]/30 bg-[#C62828]/10 text-xs font-semibold text-[#9E1C1C] cursor-pointer"
           >
             Trigger MISSED (+45m)
           </button>
           <button
             type="button"
             onClick={() => triggerMockAlert(15, 22)}
-            className="px-3 py-1.5 min-h-[36px] rounded-lg border border-[#64748B]/35 bg-[#F1F5F9] text-xs font-semibold text-[#475569] cursor-pointer"
+            className="px-3 py-1.5 min-h-[36px] rounded-lg border border-[#1B5698]/30 bg-[#1B5698]/10 text-xs font-semibold text-[#1B5698] cursor-pointer"
           >
             Trigger UNCERTAIN (22m stale)
           </button>
@@ -166,8 +167,8 @@ export const LiveAlertsPage: React.FC = () => {
                 key={f}
                 type="button"
                 onClick={() => setFilter(f)}
-                className={`px-3 py-1.5 min-h-[34px] rounded-md text-xs font-semibold cursor-pointer ${
-                  filter === f ? 'bg-[#F06A54] text-white' : 'text-[#52565E]'
+                className={`px-3 py-1.5 min-h-[34px] rounded-lg text-xs font-semibold cursor-pointer ${
+                  filter === f ? 'bg-[#176B52] text-white' : 'text-[var(--fm-text-secondary)]'
                 }`}
               >
                 {f === 'ALL'
@@ -190,8 +191,8 @@ export const LiveAlertsPage: React.FC = () => {
               <article
                 key={alert.id}
                 onClick={() => markAlertRead(alert.id)}
-                className={`bg-white border shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-5 cursor-pointer transition-colors space-y-3 ${
-                  alert.read ? 'border-[#E3E5EA]' : 'border-[#EB5E4C]'
+                className={`bg-[var(--fm-surface)] border shadow-[0_1px_3px_rgba(16,76,59,0.04)] rounded-2xl p-5 cursor-pointer transition-colors space-y-3 ${
+                  alert.read ? 'border-[var(--fm-border)]' : 'border-[#176B52]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -217,15 +218,15 @@ export const LiveAlertsPage: React.FC = () => {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-3 rounded-lg bg-[#F6F4F0] border border-[#E5E2DC] text-xs font-mono-tabular">
-                  <span className="inline-flex items-center gap-1.5 text-[#1E2022]">
-                    <Timer className="w-3.5 h-3.5 text-[#EB5E4C] shrink-0" />
+                  <span className="inline-flex items-center gap-1.5 text-[#14231D]">
+                    <Timer className="w-3.5 h-3.5 text-[#176B52] shrink-0" />
                     <span>
                       {t.alertsUi.decisionDeadline}:{' '}
                       <strong>{alert.decisionDeadline ?? '--:--'}</strong>
                     </span>
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-[#1E2022]">
-                    <Clock className="w-3.5 h-3.5 text-[#1E73BE] shrink-0" />
+                  <span className="inline-flex items-center gap-1.5 text-[#14231D]">
+                    <Clock className="w-3.5 h-3.5 text-[#176B52] shrink-0" />
                     <span>
                       {t.alertsUi.latestUpdate}:{' '}
                       <strong>{alert.latestTrainUpdateTime ?? alert.timestamp}</strong>
@@ -233,8 +234,8 @@ export const LiveAlertsPage: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E3E5EA] flex-wrap">
-                  <p className="text-xs font-semibold text-[#1E73BE]">
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--fm-border)] flex-wrap">
+                  <p className="text-xs font-semibold text-[#1B5698]">
                     {t.alertsUi.nextAction}: {alert.nextAction}
                   </p>
                   {(alert.status === 'MISSED' || alert.status === 'RISKY') && (
@@ -245,7 +246,7 @@ export const LiveAlertsPage: React.FC = () => {
                         markAlertRead(alert.id);
                         navigate('/plan-b');
                       }}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#EB5E4C] hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#176B52] hover:underline cursor-pointer"
                     >
                       <span>{t.protection.viewPlanB}</span>
                       <ArrowRight className="w-3.5 h-3.5" />

@@ -85,18 +85,18 @@ export const CoachPlatform3DPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-5">
+    <div className="max-w-6xl mx-auto space-y-5 fm-animate-page">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#EB5E4C]">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1B5698]">
             <Box className="w-3.5 h-3.5" />
-            <span>Interactive 3D Station & Rake Position</span>
+            <span>Interactive 3D Station &amp; Rake Position</span>
           </div>
-          <h1 className="text-2xl font-bold text-[#1E2022] mt-0.5">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--fm-text)] mt-0.5">
             {t.features.coach3d.title}
           </h1>
-          <p className="text-sm text-[#757982] mt-0.5">{t.features.coach3d.desc}</p>
+          <p className="text-sm text-[var(--fm-text-secondary)] mt-0.5">{t.features.coach3d.desc}</p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
@@ -105,7 +105,7 @@ export const CoachPlatform3DPage: React.FC = () => {
               aria-label="Select Journey"
               value={journey.id}
               onChange={(e) => setActiveJourney(e.target.value)}
-              className="px-3 py-2 min-h-[40px] text-xs font-medium border border-[#E3E5EA] rounded-lg bg-white text-[#1E2022]"
+              className="px-3 py-2 min-h-[40px] text-xs font-medium border border-[var(--fm-border)] rounded-xl bg-[var(--fm-surface)] text-[var(--fm-text)]"
             >
               {journeys.map((j) => (
                 <option key={j.id} value={j.id}>
@@ -120,19 +120,19 @@ export const CoachPlatform3DPage: React.FC = () => {
 
       {/* Preview Mode Prompt if user hasn't added a connection yet */}
       {!journey && (
-        <div className="bg-[#FDF0ED] border border-[#F5C6BD] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="bg-[var(--fm-surface-subtle)] border border-[#176B52]/25 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-bold text-[#1E2022]">
+            <p className="text-sm font-bold text-[#17231F]">
               Interactive Layout Preview — Add a connection to bind your trains
             </p>
-            <p className="text-xs text-[#52565E] mt-0.5">
+            <p className="text-xs text-[#4E5968] mt-0.5">
               Test same-platform island transfers vs cross-platform Foot Over Bridge routes and click any 3D coach to inspect walking distance.
             </p>
           </div>
           <button
             type="button"
             onClick={() => navigate('/add-connection')}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-lg bg-[#F06A54] hover:bg-[#E05943] text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl bg-[#176B52] hover:bg-[#104C3B] text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
           >
             <PlusCircle className="w-4 h-4" />
             <span>{t.empty.cta}</span>
@@ -161,22 +161,22 @@ export const CoachPlatform3DPage: React.FC = () => {
         <section className="bg-white border border-[#E3E5EA] shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-4 sm:p-5 space-y-4">
           <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E3E5EA]">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-[#FDF0ED] border border-[#F5C6BD] flex items-center justify-center text-[#D94E38]">
+              <div className="w-8 h-8 rounded-lg bg-[#C62828]/10 border border-[#C62828]/25 flex items-center justify-center text-[#C62828]">
                 <Train className="w-4 h-4" />
               </div>
               <div>
-                <p className="text-[11px] font-semibold text-[#D94E38]">{t.common.trainA}</p>
-                <h2 className="text-sm font-bold text-[#1E2022]">{trainAName}</h2>
+                <p className="text-[11px] font-semibold text-[#C62828]">{t.common.trainA}</p>
+                <h2 className="text-sm font-bold text-[var(--fm-text)]">{trainAName}</h2>
               </div>
             </div>
-            <span className="px-2.5 py-1 rounded-md bg-[#F6F4F0] border border-[#E5E2DC] text-xs font-mono-tabular font-bold text-[#1E2022]">
+            <span className="px-2.5 py-1 rounded-md bg-[var(--fm-surface-subtle)] border border-[var(--fm-border)] text-xs font-mono-tabular font-bold text-[var(--fm-text)]">
               {platformA} · {coachA}
             </span>
           </div>
 
           <div className="space-y-2">
-            <p className="text-xs font-semibold text-[#757982] flex items-center gap-1">
-              <MapPin className="w-3.5 h-3.5 text-[#EB5E4C]" />
+            <p className="text-xs font-semibold text-[var(--fm-text-secondary)] flex items-center gap-1">
+              <MapPin className="w-3.5 h-3.5 text-[#C62828]" />
               <span>Arrival Platform</span>
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -187,7 +187,7 @@ export const CoachPlatform3DPage: React.FC = () => {
                   onClick={() => handleSelectPlatform('A', pf)}
                   className={`px-2.5 py-1.5 rounded-md border text-xs font-medium cursor-pointer ${
                     platformA === pf
-                      ? 'bg-[#F06A54] border-[#F06A54] text-white'
+                      ? 'bg-[#C62828] border-[#C62828] text-white'
                       : 'bg-[#F6F4F0] border-[#E5E2DC] text-[#1E2022] hover:bg-white'
                   }`}
                 >
@@ -210,8 +210,8 @@ export const CoachPlatform3DPage: React.FC = () => {
                   title={spec.classLabel}
                   className={`py-2 px-1 rounded-lg border text-xs font-bold font-mono-tabular cursor-pointer transition-colors ${
                     coachA === spec.code
-                      ? 'bg-[#F06A54] border-[#F06A54] text-white'
-                      : 'bg-white border-[#E3E5EA] text-[#1E2022] hover:bg-[#FDF0ED]'
+                      ? 'bg-[#C62828] border-[#C62828] text-white'
+                      : 'bg-white border-[#E3E5EA] text-[#1E2022] hover:bg-[#C62828]/8'
                   }`}
                 >
                   {spec.code}
@@ -225,22 +225,22 @@ export const CoachPlatform3DPage: React.FC = () => {
         <section className="bg-white border border-[#E3E5EA] shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-4 sm:p-5 space-y-4">
           <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E3E5EA]">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-[#EEF5FC] border border-[#C6DDF4] flex items-center justify-center text-[#1E73BE]">
+              <div className="w-8 h-8 rounded-lg bg-[#1B5698]/10 border border-[#1B5698]/25 flex items-center justify-center text-[#1B5698]">
                 <Train className="w-4 h-4" />
               </div>
               <div>
-                <p className="text-[11px] font-semibold text-[#1E73BE]">{t.common.trainB}</p>
-                <h2 className="text-sm font-bold text-[#1E2022]">{trainBName}</h2>
+                <p className="text-[11px] font-semibold text-[#1B5698]">{t.common.trainB}</p>
+                <h2 className="text-sm font-bold text-[var(--fm-text)]">{trainBName}</h2>
               </div>
             </div>
-            <span className="px-2.5 py-1 rounded-md bg-[#F6F4F0] border border-[#E5E2DC] text-xs font-mono-tabular font-bold text-[#1E2022]">
+            <span className="px-2.5 py-1 rounded-md bg-[var(--fm-surface-subtle)] border border-[var(--fm-border)] text-xs font-mono-tabular font-bold text-[var(--fm-text)]">
               {platformB} · {coachB}
             </span>
           </div>
 
           <div className="space-y-2">
-            <p className="text-xs font-semibold text-[#757982] flex items-center gap-1">
-              <MapPin className="w-3.5 h-3.5 text-[#1E73BE]" />
+            <p className="text-xs font-semibold text-[var(--fm-text-secondary)] flex items-center gap-1">
+              <MapPin className="w-3.5 h-3.5 text-[#1B5698]" />
               <span>Departure Platform</span>
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -251,8 +251,8 @@ export const CoachPlatform3DPage: React.FC = () => {
                   onClick={() => handleSelectPlatform('B', pf)}
                   className={`px-2.5 py-1.5 rounded-md border text-xs font-medium cursor-pointer ${
                     platformB === pf
-                      ? 'bg-[#1E73BE] border-[#1E73BE] text-white'
-                      : 'bg-[#F6F4F0] border-[#E5E2DC] text-[#1E2022] hover:bg-white'
+                      ? 'bg-[#1B5698] border-[#1B5698] text-white'
+                      : 'bg-[var(--fm-surface-subtle)] border-[var(--fm-border)] text-[var(--fm-text)] hover:bg-[var(--fm-surface)]'
                   }`}
                 >
                   {pf}
@@ -262,7 +262,7 @@ export const CoachPlatform3DPage: React.FC = () => {
           </div>
 
           <div className="space-y-2">
-            <p className="text-xs font-semibold text-[#757982]">
+            <p className="text-xs font-semibold text-[var(--fm-text-secondary)]">
               Your Boarding Coach Position (Rake Order: Rear → Loco)
             </p>
             <div className="grid grid-cols-5 gap-1.5">
@@ -274,8 +274,8 @@ export const CoachPlatform3DPage: React.FC = () => {
                   title={spec.classLabel}
                   className={`py-2 px-1 rounded-lg border text-xs font-bold font-mono-tabular cursor-pointer transition-colors ${
                     coachB === spec.code
-                      ? 'bg-[#1E73BE] border-[#1E73BE] text-white'
-                      : 'bg-white border-[#E3E5EA] text-[#1E2022] hover:bg-[#EEF5FC]'
+                      ? 'bg-[#1B5698] border-[#1B5698] text-white'
+                      : 'bg-[var(--fm-surface)] border-[var(--fm-border)] text-[var(--fm-text)] hover:bg-[var(--fm-surface-subtle)]'
                   }`}
                 >
                   {spec.code}
@@ -290,28 +290,28 @@ export const CoachPlatform3DPage: React.FC = () => {
       {computedMetrics && (
         <section className="bg-white border border-[#E3E5EA] shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#F6F4F0] border border-[#E5E2DC] flex items-center justify-center shrink-0">
-              <Footprints className="w-5 h-5 text-[#EB5E4C]" />
+            <div className="w-10 h-10 rounded-xl bg-[var(--fm-surface-subtle)] border border-[var(--fm-border)] flex items-center justify-center shrink-0">
+              <Footprints className="w-5 h-5 text-[#176B52]" />
             </div>
             <div className="space-y-0.5">
-              <h3 className="text-sm font-bold text-[#1E2022]">
+              <h3 className="text-sm font-bold text-[var(--fm-text)]">
                 {computedMetrics.isSamePlatform
                   ? `Same Island Platform Transfer (${platformA})`
                   : `Cross-Platform FOB Transfer (${platformA} → ${platformB})`}
               </h3>
-              <p className="text-xs text-[#757982]">
+              <p className="text-xs text-[var(--fm-text-secondary)]">
                 Estimated walking distance{' '}
-                <strong className="text-[#1E2022] font-mono-tabular">
+                <strong className="text-[var(--fm-text)] font-mono-tabular">
                   {computedMetrics.distanceMeters} m
                 </strong>{' '}
-                from Coach <strong className="text-[#D94E38]">{coachA}</strong> to Coach{' '}
-                <strong className="text-[#1E73BE]">{coachB}</strong> · Platform walk ~
-                <strong className="text-[#1E2022]">{computedMetrics.estimatedWalkMinutes}m</strong>
+                from Coach <strong className="text-[#C62828]">{coachA}</strong> to Coach{' '}
+                <strong className="text-[#1B5698]">{coachB}</strong> · Platform walk ~
+                <strong className="text-[var(--fm-text)]">{computedMetrics.estimatedWalkMinutes}m</strong>
                 {!computedMetrics.isSamePlatform && (
                   <>
                     {' '}
                     + Foot Over Bridge ~
-                    <strong className="text-[#1E2022]">{computedMetrics.estimatedFobMinutes}m</strong>
+                    <strong className="text-[var(--fm-text)]">{computedMetrics.estimatedFobMinutes}m</strong>
                   </>
                 )}
               </p>
@@ -324,12 +324,12 @@ export const CoachPlatform3DPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleApplyWalkEstimate}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] rounded-lg border border-[#E3E5EA] bg-[#F6F4F0] hover:bg-[#FDF0ED] hover:border-[#F5C6BD] text-xs font-semibold text-[#1E2022] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] rounded-lg border border-[var(--fm-border)] bg-[var(--fm-surface-subtle)] hover:bg-[#176B52]/10 hover:border-[#176B52]/40 text-xs font-semibold text-[var(--fm-text)] cursor-pointer"
                 >
                   {appliedToast ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-[#1D8A4E]" />
-                      <span className="text-[#1D8A4E]">Walk Time Applied</span>
+                      <Check className="w-3.5 h-3.5 text-[#176B52]" />
+                      <span className="text-[#176B52]">Walk Time Applied</span>
                     </>
                   ) : (
                     <span>
@@ -340,7 +340,7 @@ export const CoachPlatform3DPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => navigate('/protection')}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-lg bg-[#F06A54] hover:bg-[#E05943] text-white text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl bg-[#176B52] hover:bg-[#104C3B] text-white text-xs font-semibold cursor-pointer transition-colors"
                 >
                   <ShieldCheck className="w-4 h-4" />
                   <span>{t.features.connectionProtection.title}</span>

@@ -107,17 +107,19 @@ export const FogReplayPage: React.FC = () => {
   const meta = getStatusMeta(simEval.status, lang);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 fm-animate-page">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs text-[#757982] flex-wrap">
-            <span className="px-2 py-0.5 rounded bg-[#FEF3C7] border border-[#F59E0B]/45 text-[10px] font-bold text-[#B45309]">
+          <div className="flex items-center gap-2 text-xs text-[var(--fm-text-secondary)] flex-wrap">
+            <span className="px-2 py-0.5 rounded-md bg-[#1B5698]/10 border border-[#1B5698]/25 text-[10px] font-bold text-[#1B5698]">
               SIMULATED
             </span>
             <DataSourceTag source="SIMULATED" label="Interactive 2D Simulation Mode (Sandbox)" />
           </div>
-          <h1 className="text-2xl font-bold text-[#1E2022] mt-1">{t.features.fogReplay.title}</h1>
-          <p className="text-sm text-[#757982] mt-1">{t.features.fogReplay.desc}</p>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--fm-text)] mt-1">
+            {t.features.fogReplay.title}
+          </h1>
+          <p className="text-sm text-[var(--fm-text-secondary)] mt-1">{t.features.fogReplay.desc}</p>
         </div>
         <StatusBadge status={simEval.status} lang={lang} />
       </div>
@@ -137,27 +139,29 @@ export const FogReplayPage: React.FC = () => {
               }}
               className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer ${
                 active
-                  ? 'border-[#EB5E4C] bg-[#FDF0ED]'
-                  : 'border-[#E3E5EA] bg-white hover:bg-[#F6F4F0]'
+                  ? 'border-[#1B5698] bg-[#1B5698]/8'
+                  : 'border-[var(--fm-border)] bg-[var(--fm-surface)] hover:bg-[var(--fm-surface-subtle)]'
               }`}
             >
-              <p className={`text-xs font-bold ${active ? 'text-[#D94E38]' : 'text-[#1E2022]'}`}>
+              <p className={`text-xs font-bold ${active ? 'text-[#1B5698]' : 'text-[var(--fm-text)]'}`}>
                 {sc.title}
               </p>
-              <p className="text-[11px] text-[#757982] mt-1 line-clamp-2">{sc.subtitle}</p>
+              <p className="text-[11px] text-[var(--fm-text-secondary)] mt-1 line-clamp-2">
+                {sc.subtitle}
+              </p>
             </button>
           );
         })}
       </div>
 
       {/* Playback Bar + 2D Timeline Reaction */}
-      <section className="bg-white border border-[#E3E5EA] shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-5 space-y-5">
+      <section className="bg-[var(--fm-surface)] border border-[var(--fm-border)] shadow-sm rounded-xl p-5 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setPlaying((p) => !p)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-lg bg-[#F06A54] hover:bg-[#E05943] text-white text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-xl bg-[#176B52] hover:bg-[#104C3B] text-white text-xs font-semibold cursor-pointer transition-colors"
             >
               {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
               <span>{playing ? t.common.pause : t.common.play}</span>
@@ -168,7 +172,7 @@ export const FogReplayPage: React.FC = () => {
                 setPlaying(false);
                 setMinuteOffset(0);
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-lg border border-[#E3E5EA] hover:bg-[#F6F4F0] text-xs font-medium text-[#1E2022] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-lg border border-[var(--fm-border)] bg-[var(--fm-surface)] hover:bg-[var(--fm-surface-subtle)] text-xs font-medium text-[var(--fm-text)] cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>{t.common.restart}</span>
@@ -177,10 +181,10 @@ export const FogReplayPage: React.FC = () => {
 
           <div className="flex items-center gap-4 text-xs font-mono-tabular">
             <span>
-              T+<strong>{minuteOffset}m</strong>
+              T+<strong className="text-[#1B5698]">{minuteOffset}m</strong>
             </span>
             <span>
-              Train A Delay: <strong>+{keyframe.trainADelay}m</strong>
+              Train A Delay: <strong className="text-[#C62828]">+{keyframe.trainADelay}m</strong>
             </span>
             <span>
               Slack: <strong style={{ color: meta.color }}>{simEval.availableSlackMinutes}m</strong>
@@ -194,29 +198,29 @@ export const FogReplayPage: React.FC = () => {
           max={120}
           value={minuteOffset}
           onChange={(e) => setMinuteOffset(Number(e.target.value))}
-          className="w-full accent-[#EB5E4C]"
+          className="w-full accent-[#1B5698]"
         />
 
-        <div className="p-4 rounded-xl bg-[#F6F4F0] border border-[#E5E2DC] space-y-3">
-          <p className="text-sm font-semibold text-[#1E2022]">{keyframe.noteKey}</p>
+        <div className="p-4 rounded-xl bg-[var(--fm-surface-subtle)] border border-[var(--fm-border)] space-y-3">
+          <p className="text-sm font-semibold text-[var(--fm-text)]">{keyframe.noteKey}</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <div className="p-3 rounded-lg bg-white border border-[#E3E5EA]">
-              <span className="inline-flex items-center gap-1 text-[#757982]">
-                <Train className="w-3.5 h-3.5 text-[#EB5E4C]" />
+            <div className="p-3 rounded-lg bg-[var(--fm-surface)] border border-[var(--fm-border)]">
+              <span className="inline-flex items-center gap-1 text-[#C62828] font-semibold">
+                <Train className="w-3.5 h-3.5 text-[#C62828]" />
                 {t.common.trainA}
               </span>
-              <p className="font-mono-tabular font-bold text-[#1E2022] mt-1">
+              <p className="font-mono-tabular font-bold text-[var(--fm-text)] mt-1">
                 {simEval.predictedArrivalA} ({simJourney.trainA.platform})
               </p>
             </div>
-            <div className="p-3 rounded-lg bg-white border border-[#E3E5EA]">
-              <span className="text-[#757982]">{t.protection.requiredTransferTime}</span>
-              <p className="font-mono-tabular font-bold text-[#1E2022] mt-1">
+            <div className="p-3 rounded-lg bg-[var(--fm-surface)] border border-[var(--fm-border)]">
+              <span className="text-[#1B5698] font-semibold">{t.protection.requiredTransferTime}</span>
+              <p className="font-mono-tabular font-bold text-[var(--fm-text)] mt-1">
                 {simEval.requiredTransferTotalMinutes} {t.common.mins}
               </p>
             </div>
-            <div className="p-3 rounded-lg bg-white border border-[#E3E5EA]">
-              <span className="text-[#757982]">{t.protection.availableSlack}</span>
+            <div className="p-3 rounded-lg bg-[var(--fm-surface)] border border-[var(--fm-border)]">
+              <span className="text-[var(--fm-text-secondary)]">{t.protection.availableSlack}</span>
               <p className="font-mono-tabular font-bold mt-1" style={{ color: meta.color }}>
                 {simEval.availableSlackMinutes} {t.common.mins} ({meta.label})
               </p>

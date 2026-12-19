@@ -142,12 +142,12 @@ const STATE_VISUAL: Record<
 };
 
 const TrainTwinLoadingFallback: React.FC = () => (
-  <div className="h-[280px] sm:h-[340px] rounded-xl border border-[#E3E5EA] bg-[#EEF0F3] flex flex-col items-center justify-center gap-2.5 p-6 text-center">
-    <div className="w-10 h-10 rounded-xl bg-white border border-[#E3E5EA] flex items-center justify-center text-[#EB5E4C] animate-pulse">
+  <div className="h-[280px] sm:h-[340px] rounded-xl border border-[var(--fm-border)] bg-[var(--fm-surface-subtle)] flex flex-col items-center justify-center gap-2.5 p-6 text-center">
+    <div className="w-10 h-10 rounded-xl bg-[var(--fm-surface)] border border-[var(--fm-border)] flex items-center justify-center text-[#1B5698]">
       <Box className="w-5 h-5" />
     </div>
-    <p className="text-sm font-bold text-[#1E2022]">Loading 3D Train Twin...</p>
-    <p className="text-xs text-[#757982]">
+    <p className="text-sm font-bold text-[var(--fm-text)]">Loading 3D Train Twin...</p>
+    <p className="text-xs text-[var(--fm-text-secondary)]">
       Preparing low-poly engine, coaches, and station diorama
     </p>
   </div>
@@ -278,30 +278,30 @@ export const TrainTwin3D: React.FC<TrainTwin3DProps> = (props) => {
   const vis = STATE_VISUAL[props.riskState];
 
   return (
-    <section className="bg-white border border-[#E3E5EA] shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-5 sm:p-6 space-y-4">
+    <section className="bg-[var(--fm-surface)] border border-[var(--fm-border)] shadow-[0_1px_3px_rgba(32,41,35,0.04)] rounded-2xl p-5 sm:p-6 space-y-4">
       {/* Header + 3D/2D Mode Switcher */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#EB5E4C]">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#176B52]">
               <Box className="w-3.5 h-3.5" />
-              <span>Fog Mode 3D Train Twin</span>
+              <span>Sukhad Yatra 3D Train Twin</span>
             </span>
             <RiskStatus status={props.riskState} lang={props.lang} size="sm" />
           </div>
-          <h2 className="text-base sm:text-lg font-bold text-[#1E2022] mt-1">
+          <h2 className="text-base sm:text-lg font-bold text-[var(--fm-text)] mt-1">
             {vis.behaviorTitle}
           </h2>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
           {device.webglSupported && !canvasFailed && (
-            <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#F6F4F0] border border-[#E5E2DC]">
+            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[var(--fm-surface-subtle)] border border-[var(--fm-border)]">
               <button
                 type="button"
                 onClick={() => setRenderMode('3d')}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${
-                  !show2D ? 'bg-[#F06A54] text-white' : 'text-[#52565E] hover:text-[#1E2022]'
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                  !show2D ? 'bg-[#176B52] text-white' : 'text-[var(--fm-text-secondary)] hover:text-[var(--fm-text)]'
                 }`}
               >
                 <Box className="w-3.5 h-3.5" />
@@ -310,8 +310,8 @@ export const TrainTwin3D: React.FC<TrainTwin3DProps> = (props) => {
               <button
                 type="button"
                 onClick={() => setRenderMode('2d')}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${
-                  show2D ? 'bg-[#F06A54] text-white' : 'text-[#52565E] hover:text-[#1E2022]'
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                  show2D ? 'bg-[#176B52] text-white' : 'text-[var(--fm-text-secondary)] hover:text-[var(--fm-text)]'
                 }`}
               >
                 <Layers className="w-3.5 h-3.5" />

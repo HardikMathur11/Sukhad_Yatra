@@ -135,7 +135,7 @@ export const useFogModeStore = create<FogModeStore>()(
                   bDepMin,
                   transferMin: local.transferMinutes,
                   profile: local.transferProfile,
-                  ticketType: local.ticketType,
+                  ticketType: local.ticketRelationship,
                   email: local.emailAddress,
                 });
                 status = await fogApiClient.getStatus(journeyId);
@@ -160,7 +160,7 @@ export const useFogModeStore = create<FogModeStore>()(
                       expectedDelayMinutes: status.trainB?.delayMinutes ?? j.trainB.expectedDelayMinutes,
                       lastUpdated: status.trainB?.lastUpdatedIso ?? j.trainB.lastUpdated,
                     },
-                    dataSource: status.trainA?.source === 'SIMULATED' ? 'SIMULATED' : 'LIVE',
+                    dataSource: (status.trainA?.source === 'SIMULATED' ? 'SIMULATED' : 'LIVE') as ConnectionJourney['dataSource'],
                   }
                 : j
             ),
@@ -208,7 +208,7 @@ export const useFogModeStore = create<FogModeStore>()(
               bDepMin,
               transferMin: storedJourney.transferMinutes,
               profile: storedJourney.transferProfile,
-              ticketType: storedJourney.ticketType,
+              ticketType: storedJourney.ticketRelationship,
               email: storedJourney.emailAddress,
             })
             .catch(() => {

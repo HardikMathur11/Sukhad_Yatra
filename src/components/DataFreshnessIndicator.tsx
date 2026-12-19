@@ -38,12 +38,12 @@ export const DataFreshnessIndicator: React.FC<DataFreshnessIndicatorProps> = ({
   const ageB = computeTimestampAgeMinutes(trainBLastUpdated, nowMs);
 
   const badgeStyle = isFresh
-    ? 'bg-[#1D8A4E]/10 border-[#1D8A4E]/30 text-[#166E3E]'
+    ? 'bg-[#16865D]/10 border-[#16865D]/28 text-[#106646]'
     : isUnavailable
-      ? 'bg-[#D93829]/10 border-[#D93829]/30 text-[#B8281B]'
+      ? 'bg-[#C62828]/10 border-[#C62828]/30 text-[#9E1C1C]'
       : isStale
-        ? 'bg-[#FEF3C7] border-[#F59E0B]/45 text-[#B45309]'
-        : 'bg-[#F1F5F9] border-[#CBD5E1] text-[#475569]';
+        ? 'bg-[#D98218]/12 border-[#D98218]/38 text-[#9E5B08]'
+        : 'bg-[#1B5698]/10 border-[#1B5698]/28 text-[#1B5698]';
 
   const StatusIcon = isFresh
     ? CheckCircle2
@@ -54,15 +54,15 @@ export const DataFreshnessIndicator: React.FC<DataFreshnessIndicatorProps> = ({
         : AlertTriangle;
 
   const headline = isFresh
-    ? `Fresh Data · ${dataAgeLabel}`
+    ? `Live Update · ${dataAgeLabel}`
     : isUnavailable
-      ? 'Train Feed Unavailable · Not Live'
+      ? 'Live Train Timing Unavailable'
       : isStale
-        ? `Stale Data (${dataAgeLabel}) · Not Live`
-        : 'Missing Telemetry · Not Live';
+        ? `Old Update (${dataAgeLabel}) · Not Live`
+        : 'Timing Not Available · Not Live';
 
   return (
-    <div className="rounded-xl border border-[#E3E5EA] bg-[#F6F4F0] p-3.5 sm:p-4 space-y-2.5">
+    <div className="rounded-xl border border-[var(--fm-border)] bg-[var(--fm-surface-subtle)] p-3.5 sm:p-4 space-y-2.5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <span
           className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-semibold w-fit ${badgeStyle}`}
@@ -71,7 +71,7 @@ export const DataFreshnessIndicator: React.FC<DataFreshnessIndicatorProps> = ({
           <span>{headline}</span>
         </span>
 
-        <div className="flex items-center gap-3 text-[11px] font-mono-tabular text-[#52565E] flex-wrap">
+        <div className="flex items-center gap-3 text-[11px] font-mono-tabular text-[var(--fm-text-secondary)] flex-wrap">
           <span>
             Train A: {formatClockTime(trainALastUpdated)} (
             {trainALastUpdated === undefined ? dataAgeLabel : formatDataAge(ageA)})
@@ -85,24 +85,24 @@ export const DataFreshnessIndicator: React.FC<DataFreshnessIndicatorProps> = ({
       </div>
 
       {isUnavailable && (
-        <div className="p-2.5 rounded-lg bg-[#D93829]/8 border border-[#D93829]/25 text-xs text-[#B8281B]">
-          <strong>API Status Unavailable:</strong>{' '}
-          {apiError || 'Live railway running status could not be fetched.'} Please verify station
+        <div className="p-2.5 rounded-lg bg-[#C62828]/8 border border-[#C62828]/25 text-xs text-[#9E1C1C]">
+          <strong>Live Status Offline:</strong>{' '}
+          {apiError || 'Live train running status could not be loaded right now.'} Please verify station
           announcements directly.
         </div>
       )}
 
       {status === 'UNCERTAIN' && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 border-t border-[#E5E2DC] text-xs">
-          <span className="text-[#52565E]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-[var(--fm-border)] text-xs">
+          <span className="text-[var(--fm-text-secondary)]">
             {isStale
               ? 'Information is older than 15 minutes and is not shown as live.'
               : 'Live connection risk cannot be confirmed right now.'}
           </span>
           {lastKnownStatus && (
             <div className="inline-flex items-center gap-2 shrink-0">
-              <span className="text-[11px] font-semibold text-[#475569]">
-                Last known risk state (not live):
+              <span className="text-[11px] font-semibold text-[var(--fm-text-secondary)]">
+                Last known state (not live):
               </span>
               <RiskStatus status={lastKnownStatus} lang={lang} size="sm" />
             </div>

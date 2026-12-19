@@ -50,26 +50,26 @@ export const DelayHistoryPage: React.FC = () => {
   }, [season]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 fm-animate-page">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs text-[#757982]">
+          <div className="flex items-center gap-2 text-xs text-[var(--fm-text-secondary)]">
             <DataSourceTag source="HISTORICAL" label="Historical Reference Dataset (Not Live)" />
           </div>
-          <h1 className="text-2xl font-bold text-[#1E2022] mt-1">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--fm-text)] mt-1">
             {t.features.delayHistory.title}
           </h1>
-          <p className="text-sm text-[#757982] mt-1">
+          <p className="text-sm text-[var(--fm-text-secondary)] mt-1">
             Reference winter fog delay patterns across major Indian railway corridors.
           </p>
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-white border border-[#E3E5EA] rounded-lg self-start sm:self-auto">
+        <div className="flex items-center gap-1 p-1 bg-[var(--fm-surface)] border border-[var(--fm-border)] rounded-xl self-start sm:self-auto">
           <button
             type="button"
             onClick={() => setSeason('ALL')}
-            className={`px-3 py-1.5 min-h-[36px] rounded-md text-xs font-semibold cursor-pointer ${
-              season === 'ALL' ? 'bg-[#F06A54] text-white' : 'text-[#52565E]'
+            className={`px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+              season === 'ALL' ? 'bg-[#176B52] text-white' : 'text-[var(--fm-text-secondary)]'
             }`}
           >
             Oct – Mar
@@ -77,8 +77,8 @@ export const DelayHistoryPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setSeason('PEAK_FOG')}
-            className={`px-3 py-1.5 min-h-[36px] rounded-md text-xs font-semibold cursor-pointer ${
-              season === 'PEAK_FOG' ? 'bg-[#F06A54] text-white' : 'text-[#52565E]'
+            className={`px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+              season === 'PEAK_FOG' ? 'bg-[#176B52] text-white' : 'text-[var(--fm-text-secondary)]'
             }`}
           >
             Peak Fog (Dec–Feb)
@@ -115,8 +115,8 @@ export const DelayHistoryPage: React.FC = () => {
                 <YAxis tick={{ fontSize: 12, fill: '#757982' }} axisLine={false} tickLine={false} />
                 <Tooltip contentStyle={{ borderRadius: '8px', borderColor: '#E3E5EA', fontSize: '12px' }} />
                 <Legend wrapperStyle={{ fontSize: '12px' }} />
-                <Line type="monotone" dataKey="avgDelay" name="Avg Delay (mins)" stroke="#EB5E4C" strokeWidth={2.2} />
-                <Line type="monotone" dataKey="safeRate" name="Safe Rate (%)" stroke="#1D8A4E" strokeWidth={2.2} />
+                <Line type="monotone" dataKey="avgDelay" name="Avg Delay (mins)" stroke="#C62828" strokeWidth={2.2} />
+                <Line type="monotone" dataKey="safeRate" name="Safe Rate (%)" stroke="#16865D" strokeWidth={2.2} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -137,8 +137,8 @@ export const DelayHistoryPage: React.FC = () => {
                 <YAxis tick={{ fontSize: 12, fill: '#757982' }} axisLine={false} tickLine={false} unit="m" />
                 <Tooltip contentStyle={{ borderRadius: '8px', borderColor: '#E3E5EA', fontSize: '12px' }} />
                 <Legend wrapperStyle={{ fontSize: '12px' }} />
-                <Bar dataKey="avgDelay" name="Annual Avg (m)" fill="#1E73BE" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="fogDelayAvg" name="Fog Avg (m)" fill="#EB5E4C" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="avgDelay" name="Annual Avg (m)" fill="#1B5698" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="fogDelayAvg" name="Fog Avg (m)" fill="#C62828" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

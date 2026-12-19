@@ -18,20 +18,38 @@ export const SmartAlertToast: React.FC = () => {
       ? '/plan-b'
       : '/alerts';
 
+  const borderAccent =
+    latestUnread.status === 'MISSED'
+      ? 'border-[#C62828]/40 border-l-4 border-l-[#C62828]'
+      : latestUnread.status === 'RISKY'
+        ? 'border-[#D98218]/40 border-l-4 border-l-[#D98218]'
+        : latestUnread.status === 'UNCERTAIN'
+          ? 'border-[#1B5698]/35 border-l-4 border-l-[#1B5698]'
+          : 'border-[#16865D]/35 border-l-4 border-l-[#16865D]';
+
+  const labelColor =
+    latestUnread.status === 'MISSED'
+      ? 'text-[#C62828]'
+      : latestUnread.status === 'RISKY'
+        ? 'text-[#B45309]'
+        : latestUnread.status === 'UNCERTAIN'
+          ? 'text-[#1B5698]'
+          : 'text-[#16865D]';
+
   return (
     <div
       role="region"
       aria-label="Latest Smart Alert"
-      className="mb-5 bg-white border-2 border-[#EB5E4C] shadow-[0_4px_14px_rgba(235,94,76,0.14)] rounded-xl p-4 space-y-2.5"
+      className={`mb-5 bg-[var(--fm-surface)] border rounded-xl p-4 space-y-2.5 fm-animate-page ${borderAccent}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#EB5E4C]">
+          <span className={`inline-flex items-center gap-1.5 text-xs font-bold ${labelColor}`}>
             <BellRing className="w-4 h-4" />
             <span>Smart Alert</span>
           </span>
           <RiskStatus status={latestUnread.status} lang={lang} size="sm" />
-          <span className="text-[11px] font-mono-tabular text-[#757982]">
+          <span className="text-[11px] font-mono-tabular text-[var(--fm-text-secondary)]">
             {latestUnread.trainLabel}
           </span>
         </div>
@@ -39,24 +57,26 @@ export const SmartAlertToast: React.FC = () => {
           type="button"
           onClick={() => markAlertRead(latestUnread.id)}
           aria-label="Dismiss alert"
-          className="p-1 rounded-md text-[#757982] hover:text-[#1E2022] hover:bg-[#F6F4F0] cursor-pointer"
+          className="p-1.5 rounded-lg text-[var(--fm-text-secondary)] hover:text-[var(--fm-text)] hover:bg-[var(--fm-surface-subtle)] cursor-pointer transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
-      <p className="text-sm font-bold text-[#1E2022]">{latestUnread.title}</p>
-      <p className="text-xs text-[#52565E] leading-relaxed">{latestUnread.reason}</p>
+      <p className="text-sm font-bold text-[var(--fm-text)]">{latestUnread.title}</p>
+      <p className="text-xs text-[var(--fm-text-secondary)] leading-relaxed">{latestUnread.reason}</p>
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-[#E3E5EA] text-xs">
-        <div className="flex items-center gap-3 flex-wrap text-[#52565E] font-mono-tabular">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-[var(--fm-border)] text-xs">
+        <div className="flex items-center gap-3 flex-wrap text-[var(--fm-text-secondary)] font-mono-tabular">
           <span className="inline-flex items-center gap-1">
-            <Timer className="w-3.5 h-3.5 text-[#EB5E4C]" />
-            {t.alertsUi.decisionDeadline}: <strong className="text-[#1E2022]">{latestUnread.decisionDeadline}</strong>
+            <Timer className="w-3.5 h-3.5 text-[#176B52]" />
+            {t.alertsUi.decisionDeadline}:{' '}
+            <strong className="text-[var(--fm-text)]">{latestUnread.decisionDeadline}</strong>
           </span>
           <span className="inline-flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5 text-[#1E73BE]" />
-            {t.alertsUi.latestUpdate}: <strong className="text-[#1E2022]">{latestUnread.latestTrainUpdateTime}</strong>
+            <Clock className="w-3.5 h-3.5 text-[#176B52]" />
+            {t.alertsUi.latestUpdate}:{' '}
+            <strong className="text-[var(--fm-text)]">{latestUnread.latestTrainUpdateTime}</strong>
           </span>
         </div>
 
@@ -67,7 +87,7 @@ export const SmartAlertToast: React.FC = () => {
               markAlertRead(latestUnread.id);
               navigate('/alerts');
             }}
-            className="px-2.5 py-1.5 rounded-lg border border-[#E3E5EA] hover:bg-[#F6F4F0] text-xs font-semibold text-[#1E2022] cursor-pointer"
+            className="px-3 py-1.5 rounded-lg border border-[var(--fm-border)] hover:bg-[var(--fm-surface-subtle)] text-xs font-semibold text-[var(--fm-text)] cursor-pointer transition-colors"
           >
             {t.alertsUi.historyTitle}
           </button>
@@ -77,9 +97,13 @@ export const SmartAlertToast: React.FC = () => {
               markAlertRead(latestUnread.id);
               navigate(targetRoute);
             }}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#F06A54] hover:bg-[#E05943] text-white text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#176B52] hover:bg-[#104C3B] text-white text-xs font-semibold cursor-pointer transition-colors"
           >
-            <span>{latestUnread.status === 'MISSED' || latestUnread.status === 'RISKY' ? t.protection.viewPlanB : t.common.open}</span>
+            <span>
+              {latestUnread.status === 'MISSED' || latestUnread.status === 'RISKY'
+                ? t.protection.viewPlanB
+                : t.common.open}
+            </span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>

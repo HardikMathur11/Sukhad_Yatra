@@ -32,6 +32,16 @@ Parameters:
     NoEcho: true
     Default: ''
     Description: Optional comma-separated fallback RailRadar API keys (up to 4)
+  GroqApiKey:
+    Type: String
+    NoEcho: true
+    Default: ''
+    Description: Primary server-side Groq API key for Rail Sewak AI assistant
+  GeminiApiKey:
+    Type: String
+    NoEcho: true
+    Default: ''
+    Description: Optional fallback Gemini API key for Rail Sewak AI assistant
 
 Resources:
   FogModeApi:
@@ -336,6 +346,23 @@ Resources:
             ApiId: !Ref FogModeApi
             Path: /trips/{id}/predict
             Method: GET
+
+  RailSewakFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/dist/
+      Handler: lambdas/railSewak.handler
+      Environment:
+        Variables:
+          GROQ_API_KEY: !Ref GroqApiKey
+          GEMINI_API_KEY: !Ref GeminiApiKey
+      Events:
+        RailSewakApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogModeApi
+            Path: /ai/rail-sewak
+            Method: POST
 
 Outputs:
   ApiUrl:

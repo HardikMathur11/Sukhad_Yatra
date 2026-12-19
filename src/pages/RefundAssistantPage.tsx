@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, Clock, FileText, Link2 } from 'lucide-react';
 import { EmptyConnectionState } from '../components/EmptyConnectionState';
 import { StatusBadge } from '../components/StatusBadge';
+import { Badge, Button, Card } from '../components/ui';
 import { useTranslation } from '../hooks/useTranslation';
 import { useFogModeStore } from '../store/useFogModeStore';
 import { evaluateConnection } from '../utils/connectionEngine';
@@ -28,8 +29,10 @@ export const RefundAssistantPage: React.FC = () => {
 
   if (!journey) {
     return (
-      <div className="space-y-6">
-        <h1 className="text-2xl font-bold text-[#1E2022]">{t.features.refundAssistant.title}</h1>
+      <div className="space-y-6 fm-animate-page">
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--fm-text)]">
+          {t.features.refundAssistant.title}
+        </h1>
         <EmptyConnectionState />
       </div>
     );
@@ -47,117 +50,122 @@ export const RefundAssistantPage: React.FC = () => {
   const isLinked = journey.ticketRelationship === 'LINKED';
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="max-w-4xl mx-auto space-y-6 fm-animate-page">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#1E2022]">{t.features.refundAssistant.title}</h1>
-          <p className="text-sm text-[#757982] mt-1">{t.features.refundAssistant.desc}</p>
+        <div className="space-y-1.5">
+          <Badge tone="missed">Ticket Refund &amp; 3-Hour Rule</Badge>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--fm-text)]">
+            {t.features.refundAssistant.title}
+          </h1>
+          <p className="text-sm text-[var(--fm-text-secondary)]">
+            {t.features.refundAssistant.desc}
+          </p>
         </div>
-        <button
-          type="button"
-          onClick={() => navigate('/pnr')}
-          className="px-4 py-2 min-h-[40px] rounded-lg border border-[#E3E5EA] bg-white hover:bg-[#F6F4F0] text-xs font-semibold text-[#1E73BE] cursor-pointer"
-        >
+        <Button variant="outline" size="sm" onClick={() => navigate('/pnr')}>
           {t.features.pnrAssistant.title}
-        </button>
+        </Button>
       </div>
 
-      <div className="p-4 rounded-xl bg-white border border-[#E3E5EA] flex items-start gap-3">
-        <AlertCircle className="w-4 h-4 text-[#E07A22] shrink-0 mt-0.5" />
-        <p className="text-xs text-[#52565E] leading-relaxed">
-          <strong className="text-[#1E2022]">Policy Disclaimer:</strong> Actual refund eligibility,
-          clerkage charges, and TDR deadlines depend on official Indian Railways / IRCTC rules at
-          the time of travel. Use this timer as a personal reminder for the 3-hour junction
-          surrender window.
+      <Card padding="sm" className="bg-[#D98218]/8 border-[#D98218]/25 flex items-start gap-3">
+        <AlertCircle className="w-4 h-4 text-[#D98218] shrink-0 mt-0.5" />
+        <p className="text-xs text-[var(--fm-text-secondary)] leading-relaxed">
+          <strong className="text-[var(--fm-text)]">Good to Know:</strong> Final refund approval,
+          cancellation charges, and cut-off times depend on official IRCTC / Indian Railways rules.
+          Use this timer as a reminder for the 3-hour refund claim window at the station.
         </p>
-      </div>
+      </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="bg-white border border-[#E3E5EA] shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-5 space-y-4">
+        <Card padding="md" className="space-y-4 border-t-2 border-t-[#C62828]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#757982]">3-Hour TDR Window Timer</span>
-            <Clock className="w-4 h-4 text-[#EB5E4C]" />
+            <span className="text-xs font-semibold text-[#C62828]">3-Hour Refund Timer (TDR)</span>
+            <Clock className="w-4 h-4 text-[#C62828]" />
           </div>
-          <p className="text-3xl font-bold font-mono-tabular text-[#1E2022]">
+          <p className="text-3xl font-extrabold font-mono-tabular text-[var(--fm-text)]">
             {formattedCountdown}
           </p>
-          <p className="text-xs text-[#757982]">
+          <p className="text-xs text-[var(--fm-text-secondary)]">
             Start after Train A arrives at {journey.connectingStation} if onward connection is missed.
           </p>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setTicking((v) => !v)}
-              className="px-3.5 py-2 min-h-[38px] rounded-lg bg-[#F06A54] hover:bg-[#E05943] text-white text-xs font-semibold cursor-pointer"
-            >
+            <Button size="sm" onClick={() => setTicking((v) => !v)}>
               {ticking ? t.common.pause : t.common.play}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => {
                 setTicking(false);
                 setSecondsLeft(10800);
               }}
-              className="px-3.5 py-2 min-h-[38px] rounded-lg border border-[#E3E5EA] hover:bg-[#F6F4F0] text-xs font-medium text-[#1E2022] cursor-pointer"
             >
               {t.common.reset}
-            </button>
+            </Button>
           </div>
-        </div>
+        </Card>
 
-        <div className="lg:col-span-2 bg-white border border-[#E3E5EA] shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-5 space-y-4">
+        <Card padding="md" className="lg:col-span-2 space-y-4 border-t-2 border-t-[#1B5698]">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2">
-              <Link2 className="w-4 h-4 text-[#EB5E4C]" />
-              <h2 className="text-base font-bold text-[#1E2022]">
+              <Link2 className="w-4 h-4 text-[#1B5698]" />
+              <h2 className="text-base font-bold text-[var(--fm-text)]">
                 {isLinked ? 'Linked Journey Ticket' : 'Separate Tickets'}
               </h2>
             </div>
             <StatusBadge status={evalRes.status} lang={lang} size="sm" />
           </div>
 
-          <p className="text-sm text-[#52565E] leading-relaxed">
+          <p className="text-sm text-[var(--fm-text-secondary)] leading-relaxed">
             {isLinked
               ? 'Your journey is marked as Linked. If Train A arrives late and causes you to miss Train B, request a Station Master endorsement or file online TDR within 3 hours at the connecting station.'
               : 'Your journey is marked as Separate PNRs. Check whether Train B itself is delayed 3+ hours (TDR eligible) or cancel Train B before applicable chart/cutoff deadlines to reduce cancellation fees.'}
           </p>
-        </div>
+        </Card>
       </div>
 
-      <section className="bg-white border border-[#E3E5EA] shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-5 space-y-4">
+      <Card padding="md" className="space-y-4">
         <div className="flex items-center gap-2">
-          <FileText className="w-4 h-4 text-[#EB5E4C]" />
-          <h2 className="text-base font-bold text-[#1E2022]">Missed-Connection TDR Checklist</h2>
+          <FileText className="w-4 h-4 text-[#176B52]" />
+          <h2 className="text-base font-bold text-[var(--fm-text)]">
+            Missed-Connection TDR Checklist
+          </h2>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
           {[
             {
               title: '01. Delay Endorsement',
               desc: 'Obtain a Station Master non-travel / late-arrival certificate if holding counter or linked tickets.',
+              color: 'text-[#C62828]',
             },
             {
               title: '02. File Online TDR',
               desc: 'Select "Train Late More Than Three Hours / Missed Connection" in IRCTC File TDR before cutoff.',
+              color: 'text-[#D98218]',
             },
             {
               title: '03. Cancel Before Rebooking',
               desc: 'Ensure original PNR TDR is filed before purchasing a Plan B ticket.',
+              color: 'text-[#1B5698]',
             },
             {
               title: '04. Track Settlement',
               desc: 'Zonal railway verification credits approved refunds back to the original payment method.',
+              color: 'text-[#16865D]',
             },
           ].map((item) => (
-            <div key={item.title} className="p-4 rounded-lg bg-[#F6F4F0] border border-[#E5E2DC] space-y-1.5">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#1E2022]">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#1D8A4E] shrink-0" />
+            <div
+              key={item.title}
+              className="p-4 rounded-xl bg-[var(--fm-surface-subtle)] border border-[var(--fm-border)] space-y-1.5"
+            >
+              <div className={`flex items-center gap-1.5 text-xs font-bold ${item.color}`}>
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                 <span>{item.title}</span>
               </div>
-              <p className="text-xs text-[#52565E] leading-relaxed">{item.desc}</p>
+              <p className="text-xs text-[var(--fm-text-secondary)] leading-relaxed">{item.desc}</p>
             </div>
           ))}
         </div>
-      </section>
+      </Card>
     </div>
   );
 };

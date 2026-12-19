@@ -11,6 +11,7 @@ import { handler as simulate } from './lambdas/simulate';
 import { handler as pollTrains } from './lambdas/pollTrains';
 import { handler as predictDelay } from './lambdas/predictDelay';
 import { handler as getTrainInfo } from './lambdas/getTrainInfo';
+import { handler as railSewak, isRailSewakConfigured } from './lambdas/railSewak';
 import {
   deleteTripHandler,
   getAlertsHandler,
@@ -49,6 +50,7 @@ app.get('/health', (_req, res) => {
     ok: true,
     service: 'fog-mode-api',
     railradarConfigured: Boolean(process.env.RAILRADAR_API_KEY),
+    aiConfigured: isRailSewakConfigured(),
     dynamoEndpoint: process.env.DYNAMODB_ENDPOINT || 'aws-default',
   });
 });
@@ -70,6 +72,7 @@ app.get('/trips/:id/planb', adaptLambda(planB));
 app.get('/trips/:id/escape', adaptLambda(escapePlan));
 app.get('/trains/:trainNumber', adaptLambda(getTrainInfo));
 app.post('/pnr', adaptLambda(pnrLookup));
+app.post('/ai/rail-sewak', adaptLambda(railSewak));
 app.get('/share/:token', adaptLambda(shareView));
 app.get('/alerts', adaptLambda(getAlertsHandler));
 app.post('/alerts/:id/read', adaptLambda(markAlertReadHandler));

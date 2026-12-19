@@ -125,22 +125,22 @@ export const PickupModePage: React.FC<PickupModePageProps> = ({ standalone = fal
   };
 
   return (
-    <div className={standalone ? 'min-h-screen bg-[#EEF0F3]' : 'max-w-3xl mx-auto space-y-6'}>
+    <div className={standalone ? 'min-h-screen bg-[var(--fm-bg)]' : 'max-w-3xl mx-auto space-y-6 fm-animate-page'}>
       {standalone && (
-        <header className="h-14 bg-gradient-to-r from-[#EB5E4C] to-[#F39848] px-4 sm:px-6 flex items-center justify-between gap-3 shadow-[0_1px_4px_rgba(0,0,0,0.08)]">
+        <header className="h-14 bg-[#104C3B] px-4 sm:px-6 flex items-center justify-between gap-3 shadow-[0_1px_4px_rgba(0,0,0,0.08)]">
           <div className="flex items-center gap-2">
             <span className="text-base font-bold text-white">{t.brand}</span>
-            <span className="px-2 py-0.5 rounded bg-white/20 text-white text-[10px] font-semibold uppercase tracking-wide">
+            <span className="px-2 py-0.5 rounded-full bg-white/15 text-white text-[10px] font-semibold uppercase tracking-wide">
               Public Pickup
             </span>
           </div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 h-9 rounded-lg border border-white/30 bg-white">
-            <Globe className="w-3.5 h-3.5 text-[#EB5E4C]" />
+          <div className="inline-flex items-center gap-1.5 px-2.5 h-9 rounded-xl border border-white/25 bg-white">
+            <Globe className="w-3.5 h-3.5 text-[#176B52]" />
             <select
               aria-label="Language"
               value={lang}
               onChange={(e) => setLanguage(e.target.value as Language)}
-              className="bg-transparent text-xs font-medium text-[#1E2022] focus:outline-none cursor-pointer"
+              className="bg-transparent text-xs font-medium text-[var(--fm-text)] focus:outline-none cursor-pointer"
             >
               {LANGUAGE_OPTIONS.map((opt) => (
                 <option key={opt.code} value={opt.code}>
@@ -154,18 +154,25 @@ export const PickupModePage: React.FC<PickupModePageProps> = ({ standalone = fal
 
       <div className={standalone ? 'max-w-lg mx-auto p-4 sm:p-8 space-y-5' : 'space-y-6'}>
         {!standalone && (
-          <div>
-            <h1 className="text-2xl font-bold text-[#1E2022]">{t.features.pickupMode.title}</h1>
-            <p className="text-sm text-[#757982] mt-1">{t.features.pickupMode.desc}</p>
+          <div className="space-y-1.5">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#176B52]/10 border border-[#176B52]/25 text-[#176B52] text-[11px] font-semibold">
+              Privacy-Safe Family Tracking
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--fm-text)]">
+              {t.features.pickupMode.title}
+            </h1>
+            <p className="text-sm text-[var(--fm-text-secondary)]">
+              {t.features.pickupMode.desc}
+            </p>
           </div>
         )}
 
         {/* Owner Share Link Box (not shown to public visitors) */}
         {!standalone && (
-          <div className="bg-white border border-[#E3E5EA] shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-5 space-y-3">
+          <div className="bg-[var(--fm-surface)] border border-[var(--fm-border)] border-t-2 border-t-[#1B5698] shadow-sm rounded-xl p-5 space-y-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <h2 className="text-sm font-bold text-[#1E2022]">Shareable Read-Only Pickup Link</h2>
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-[#1D8A4E]">
+              <h2 className="text-sm font-bold text-[var(--fm-text)]">Shareable Read-Only Pickup Link</h2>
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-[#16865D]">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 Unique Token · No Email or PNR Exposed
               </span>
@@ -176,13 +183,13 @@ export const PickupModePage: React.FC<PickupModePageProps> = ({ standalone = fal
                 readOnly
                 value={shareUrl}
                 aria-label="Shareable Pickup URL"
-                className="flex-1 px-3 py-2 min-h-[42px] text-xs font-mono-tabular bg-[#F6F4F0] border border-[#E5E2DC] rounded-lg text-[#1E2022]"
+                className="flex-1 px-3 py-2 min-h-[42px] text-xs font-mono-tabular bg-[var(--fm-surface-subtle)] border border-[var(--fm-border)] rounded-lg text-[var(--fm-text)]"
               />
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[42px] rounded-lg bg-[#F06A54] hover:bg-[#E05943] text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
+                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[42px] rounded-xl bg-[#176B52] hover:bg-[#104C3B] text-white text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors"
                 >
                   {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copied ? t.common.copied : t.common.copyLink}</span>
@@ -191,7 +198,7 @@ export const PickupModePage: React.FC<PickupModePageProps> = ({ standalone = fal
                   href={`/share/${effectiveToken}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center justify-center gap-1 px-3 py-2 min-h-[42px] rounded-lg border border-[#E3E5EA] hover:bg-[#F6F4F0] text-xs font-semibold text-[#1E73BE] whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-1 px-3 py-2 min-h-[42px] rounded-lg border border-[var(--fm-border)] hover:bg-[var(--fm-surface-subtle)] text-xs font-semibold text-[#176B52] whitespace-nowrap"
                 >
                   <span>Preview</span>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -199,7 +206,7 @@ export const PickupModePage: React.FC<PickupModePageProps> = ({ standalone = fal
               </div>
             </div>
             {journeys.length === 0 && (
-              <p className="text-[11px] text-[#757982]">
+              <p className="text-[11px] text-[var(--fm-text-secondary)]">
                 Currently sharing mock demo trip (<span className="font-mono-tabular">{effectiveToken}</span>). Add your own connection to generate a personal trip token.
               </p>
             )}
@@ -208,44 +215,44 @@ export const PickupModePage: React.FC<PickupModePageProps> = ({ standalone = fal
 
         {/* Loading State on Public Share View */}
         {loading && (
-          <div className="bg-white border border-[#E3E5EA] rounded-xl p-8 text-center space-y-2">
-            <RefreshCw className="w-6 h-6 text-[#EB5E4C] animate-spin mx-auto" />
-            <p className="text-sm font-semibold text-[#1E2022]">Loading pickup status...</p>
+          <div className="bg-[var(--fm-surface)] border border-[var(--fm-border)] rounded-xl p-8 text-center space-y-2">
+            <RefreshCw className="w-6 h-6 text-[#176B52] animate-spin mx-auto" />
+            <p className="text-sm font-semibold text-[var(--fm-text)]">Loading pickup status...</p>
           </div>
         )}
 
         {/* Error / Invalid Token State */}
         {!loading && notFoundError && (
-          <div className="bg-white border border-[#E3E5EA] rounded-xl p-8 text-center space-y-2">
-            <AlertCircle className="w-7 h-7 text-[#D93829] mx-auto" />
-            <h2 className="text-base font-bold text-[#1E2022]">Pickup Link Unavailable</h2>
-            <p className="text-xs text-[#757982]">{notFoundError}</p>
+          <div className="bg-[var(--fm-surface)] border border-[#C62828]/30 rounded-xl p-8 text-center space-y-2">
+            <AlertCircle className="w-7 h-7 text-[#C62828] mx-auto" />
+            <h2 className="text-base font-bold text-[var(--fm-text)]">Pickup Link Unavailable</h2>
+            <p className="text-xs text-[var(--fm-text-secondary)]">{notFoundError}</p>
           </div>
         )}
 
         {/* Read-Only Public Family Pickup Card */}
         {!loading && publicSnapshot && (
-          <article className="bg-white border border-[#E3E5EA] shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-5 sm:p-6 space-y-5">
-            <div className="flex items-start justify-between gap-3 pb-4 border-b border-[#E3E5EA] flex-wrap">
+          <article className="bg-[var(--fm-surface)] border border-[var(--fm-border)] rounded-xl p-5 sm:p-6 space-y-5">
+            <div className="flex items-start justify-between gap-3 pb-4 border-b border-[var(--fm-border)] flex-wrap">
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-semibold text-[#EB5E4C]">
+                  <span className="text-xs font-semibold text-[#176B52]">
                     {t.features.pickupMode.title}
                   </span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#F6F4F0] border border-[#E5E2DC] text-[10px] font-semibold text-[#52565E]">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--fm-surface-subtle)] border border-[var(--fm-border)] text-[10px] font-semibold text-[var(--fm-text-secondary)]">
                     <Lock className="w-3 h-3" />
                     Read-Only
                   </span>
                   {publicSnapshot.isSimulated && (
-                    <span className="px-2 py-0.5 rounded bg-[#FEF3C7] border border-[#F59E0B]/45 text-[10px] font-bold text-[#B45309]">
+                    <span className="px-2 py-0.5 rounded-md bg-[var(--fm-surface-subtle)] border border-[var(--fm-border)] text-[10px] font-bold text-[var(--fm-text)]">
                       SIMULATED
                     </span>
                   )}
                 </div>
-                <h2 className="text-lg font-bold text-[#1E2022] mt-1">
+                <h2 className="text-lg font-bold text-[var(--fm-text)] mt-1">
                   {publicSnapshot.connectingStation}
                 </h2>
-                <p className="text-xs font-mono-tabular text-[#757982]">
+                <p className="text-xs font-mono-tabular text-[var(--fm-text-secondary)]">
                   {publicSnapshot.journeyDate}
                 </p>
               </div>
@@ -253,16 +260,16 @@ export const PickupModePage: React.FC<PickupModePageProps> = ({ standalone = fal
             </div>
 
             {/* Train A Status & Estimated Arrival */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-4 border-b border-[#E3E5EA]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-4 border-b border-[var(--fm-border)]">
               <div className="space-y-1">
-                <span className="inline-flex items-center gap-1 text-xs text-[#757982]">
-                  <Train className="w-3.5 h-3.5 text-[#EB5E4C]" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C62828]">
+                  <Train className="w-3.5 h-3.5 text-[#C62828]" />
                   {t.common.trainA} Status
                 </span>
-                <p className="text-sm font-bold text-[#1E2022]">
+                <p className="text-sm font-bold text-[var(--fm-text)]">
                   {publicSnapshot.trainANumberOrName}
                 </p>
-                <p className="text-xs font-semibold text-[#52565E]">
+                <p className="text-xs font-semibold text-[var(--fm-text-secondary)]">
                   {TRAIN_STATUS_LABELS[publicSnapshot.trainARunningStatus]}
                   {publicSnapshot.trainADelayMinutes !== null &&
                   publicSnapshot.trainADelayMinutes > 0
@@ -274,14 +281,14 @@ export const PickupModePage: React.FC<PickupModePageProps> = ({ standalone = fal
               </div>
 
               <div className="space-y-1">
-                <span className="inline-flex items-center gap-1 text-xs text-[#757982]">
-                  <Clock className="w-3.5 h-3.5 text-[#EB5E4C]" />
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#16865D]">
+                  <Clock className="w-3.5 h-3.5 text-[#16865D]" />
                   {t.protection.trainAExpectedArrival}
                 </span>
-                <p className="text-2xl font-bold font-mono-tabular text-[#EB5E4C]">
+                <p className="text-2xl font-bold font-mono-tabular text-[#16865D]">
                   {publicSnapshot.predictedArrivalA}
                 </p>
-                <p className="text-xs text-[#757982] font-mono-tabular">
+                <p className="text-xs text-[var(--fm-text-secondary)] font-mono-tabular">
                   {publicSnapshot.trainAPlatform} · {t.common.scheduled}{' '}
                   {publicSnapshot.scheduledArrivalA}
                 </p>
@@ -289,26 +296,26 @@ export const PickupModePage: React.FC<PickupModePageProps> = ({ standalone = fal
             </div>
 
             {/* Connecting Onward Train B Summary */}
-            <div className="p-3.5 rounded-lg bg-[#F6F4F0] border border-[#E5E2DC] flex items-center justify-between gap-3 text-xs">
+            <div className="p-3.5 rounded-lg bg-[#1B5698]/6 border border-[#1B5698]/20 flex items-center justify-between gap-3 text-xs">
               <div className="space-y-0.5">
-                <span className="inline-flex items-center gap-1 text-[#757982]">
-                  <MapPin className="w-3.5 h-3.5 text-[#EB5E4C]" />
+                <span className="inline-flex items-center gap-1 text-[#1B5698] font-semibold">
+                  <MapPin className="w-3.5 h-3.5 text-[#1B5698]" />
                   {t.common.trainB}
                 </span>
-                <p className="font-semibold text-[#1E2022]">
+                <p className="font-semibold text-[var(--fm-text)]">
                   {publicSnapshot.trainBNumberOrName} → {publicSnapshot.trainBToStation}
                 </p>
               </div>
               <div className="text-right font-mono-tabular shrink-0">
-                <p className="font-bold text-[#1E2022]">{publicSnapshot.expectedDepartureB}</p>
-                <p className="text-[#757982]">{publicSnapshot.trainBPlatform}</p>
+                <p className="font-bold text-[var(--fm-text)]">{publicSnapshot.expectedDepartureB}</p>
+                <p className="text-[var(--fm-text-secondary)]">{publicSnapshot.trainBPlatform}</p>
               </div>
             </div>
 
             {/* Latest Update Time & Refresh Button (Read-Only) */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#757982]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[var(--fm-text-secondary)]">
               <span className="font-mono-tabular">
-                Latest update: <strong className="text-[#1E2022]">{publicSnapshot.latestUpdateTime}</strong>
+                Latest update: <strong className="text-[var(--fm-text)]">{publicSnapshot.latestUpdateTime}</strong>
                 {publicSnapshot.riskState === 'UNCERTAIN' && publicSnapshot.lastKnownStatus
                   ? ` · Last known: ${publicSnapshot.lastKnownStatus} (not live)`
                   : ''}
@@ -318,7 +325,7 @@ export const PickupModePage: React.FC<PickupModePageProps> = ({ standalone = fal
                 <button
                   type="button"
                   onClick={() => void loadPublicShare()}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#1E73BE] hover:underline cursor-pointer self-start sm:self-auto"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#176B52] hover:underline cursor-pointer self-start sm:self-auto"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   <span>Refresh status</span>
@@ -326,7 +333,7 @@ export const PickupModePage: React.FC<PickupModePageProps> = ({ standalone = fal
               )}
             </div>
 
-            <p className="text-[11px] text-[#757982] pt-2 border-t border-[#E3E5EA]">
+            <p className="text-[11px] text-[var(--fm-text-secondary)] pt-2 border-t border-[var(--fm-border)]">
               Privacy protection: Traveller email, passenger names, and PNR numbers are never
               shared on public pickup links. Visitors cannot edit trip details.
             </p>

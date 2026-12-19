@@ -404,9 +404,9 @@ export const TrainCoach3DViewer: React.FC<TrainCoach3DViewerProps> = ({
 
   if (webglUnavailable) {
     return (
-      <div className="rounded-xl border border-[#E3E5EA] bg-[#F6F4F0] p-6 text-center space-y-2">
-        <p className="text-sm font-bold text-[#1E2022]">3D Platform View Unavailable</p>
-        <p className="text-xs text-[#757982]">
+      <div className="rounded-xl border border-[var(--fm-border)] bg-[var(--fm-surface-subtle)] p-6 text-center space-y-2">
+        <p className="text-sm font-bold text-[var(--fm-text)]">3D Platform View Unavailable</p>
+        <p className="text-xs text-[var(--fm-text-secondary)]">
           WebGL graphics could not be initialized on this browser. Please use the 2D Platform Watch controls above.
         </p>
       </div>
@@ -414,48 +414,52 @@ export const TrainCoach3DViewer: React.FC<TrainCoach3DViewerProps> = ({
   }
 
   return (
-    <div className={`relative w-full ${heightClassName} rounded-xl border border-[#E3E5EA] bg-[#E4EBF2] overflow-hidden select-none`}>
+    <div className={`relative w-full ${heightClassName} rounded-xl border border-[var(--fm-border)] bg-[#E4EBF2] overflow-hidden select-none`}>
       {/* Isolated empty WebGL mount container */}
       <div ref={mountRef} className="w-full h-full" />
 
       {/* Top-Left Compact HUD: Station, Train A & B Coach + Walk Metrics */}
-      <div className="absolute top-3 left-3 max-w-[300px] sm:max-w-[360px] bg-white/95 border border-[#E3E5EA] shadow-[0_2px_8px_rgba(0,0,0,0.08)] rounded-xl p-3 space-y-1.5 pointer-events-auto">
+      <div className="absolute top-3 left-3 max-w-[320px] sm:max-w-[380px] bg-[var(--fm-surface)]/95 border border-[var(--fm-border)] shadow-md rounded-xl p-3 space-y-2 pointer-events-auto">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-bold text-[#1E2022] truncate">
+          <span className="text-xs font-bold text-[var(--fm-text)] truncate">
             {stationName || 'Connecting Station'}
           </span>
           {isPreviewMode && (
-            <span className="px-2 py-0.5 rounded bg-[#FDF0ED] border border-[#F5C6BD] text-[10px] font-semibold text-[#D94E38] whitespace-nowrap">
-              Layout Preview
+            <span className="px-2 py-0.5 rounded-md bg-[#D98218]/10 border border-[#D98218]/25 text-[11px] font-semibold text-[#B45309] whitespace-nowrap">
+              Preview
             </span>
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-1.5 text-[11px]">
-          <div className="px-2 py-1 rounded bg-[#FDF0ED] border border-[#F5C6BD]">
-            <p className="text-[10px] text-[#757982] truncate">{trainAName || 'Train A'}</p>
-            <p className="font-bold text-[#D94E38]">
+        <div className="grid grid-cols-2 gap-2 text-xs">
+          <div className="px-2.5 py-1.5 rounded-lg bg-[#C62828]/8 border border-[#C62828]/25">
+            <p className="text-[11px] text-[var(--fm-text-secondary)] truncate">
+              {trainAName || 'First Train'}
+            </p>
+            <p className="font-bold text-[#C62828]">
               {platformA} · Coach {coachA}
             </p>
           </div>
-          <div className="px-2 py-1 rounded bg-[#EEF5FC] border border-[#C6DDF4]">
-            <p className="text-[10px] text-[#757982] truncate">{trainBName || 'Train B'}</p>
-            <p className="font-bold text-[#1E73BE]">
+          <div className="px-2.5 py-1.5 rounded-lg bg-[#1B5698]/8 border border-[#1B5698]/25">
+            <p className="text-[11px] text-[var(--fm-text-secondary)] truncate">
+              {trainBName || 'Second Train'}
+            </p>
+            <p className="font-bold text-[#1B5698]">
               {platformB} · Coach {coachB}
             </p>
           </div>
         </div>
 
         {metrics && (
-          <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px] text-[#52565E]">
-            <span className="inline-flex items-center gap-1 font-semibold text-[#1E2022]">
-              <Footprints className="w-3.5 h-3.5 text-[#EB5E4C]" />
+          <div className="flex items-center justify-between gap-2 pt-0.5 text-xs text-[var(--fm-text-secondary)]">
+            <span className="inline-flex items-center gap-1 font-semibold text-[var(--fm-text)]">
+              <Footprints className="w-3.5 h-3.5 text-[#C62828]" />
               {metrics.distanceMeters}m walk
             </span>
-            <span className="font-mono-tabular font-semibold text-[#1D8A4E]">
+            <span className="font-mono-tabular font-semibold text-[#16865D]">
               {metrics.isSamePlatform
-                ? `Same Island (~${metrics.estimatedWalkMinutes}m)`
-                : `FOB + Walk (~${metrics.estimatedWalkMinutes + metrics.estimatedFobMinutes}m)`}
+                ? `Same Platform (~${metrics.estimatedWalkMinutes}m)`
+                : `Bridge + Walk (~${metrics.estimatedWalkMinutes + metrics.estimatedFobMinutes}m)`}
             </span>
           </div>
         )}

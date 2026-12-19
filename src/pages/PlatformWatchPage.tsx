@@ -20,8 +20,10 @@ export const PlatformWatchPage: React.FC = () => {
 
   if (!journey) {
     return (
-      <div className="space-y-6">
-        <h1 className="text-2xl font-bold text-[#1E2022]">{t.features.platformWatch.title}</h1>
+      <div className="space-y-6 fm-animate-page">
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--fm-text)]">
+          {t.features.platformWatch.title}
+        </h1>
         <EmptyConnectionState />
       </div>
     );
@@ -33,19 +35,23 @@ export const PlatformWatchPage: React.FC = () => {
   const coachB = journey.trainB.coachPosition ?? 'B1';
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="max-w-5xl mx-auto space-y-6 fm-animate-page">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-[#1E2022]">{t.features.platformWatch.title}</h1>
-          <p className="text-sm text-[#757982] mt-1">{t.features.platformWatch.desc}</p>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--fm-text)]">
+            {t.features.platformWatch.title}
+          </h1>
+          <p className="text-sm text-[var(--fm-text-secondary)] mt-1">
+            {t.features.platformWatch.desc}
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => navigate('/coach-3d')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#E3E5EA] bg-white hover:bg-[#FDF0ED] text-xs font-semibold text-[#1E2022] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--fm-border)] bg-[var(--fm-surface)] hover:bg-[var(--fm-surface-subtle)] text-xs font-semibold text-[var(--fm-text)] cursor-pointer transition-colors"
           >
-            <Box className="w-3.5 h-3.5 text-[#EB5E4C]" />
+            <Box className="w-3.5 h-3.5 text-[#1B5698]" />
             <span>Full 3D View</span>
           </button>
           <StatusBadge status={evalRes.status} lang={lang} />
@@ -70,28 +76,28 @@ export const PlatformWatchPage: React.FC = () => {
         heightClassName="h-[360px] sm:h-[420px]"
       />
 
-      <div className="bg-white border border-[#E3E5EA] shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-5 sm:p-6 space-y-5">
-        <div className="flex items-center justify-between flex-wrap gap-2 pb-4 border-b border-[#E3E5EA]">
+      <div className="bg-[var(--fm-surface)] border border-[var(--fm-border)] rounded-xl p-5 sm:p-6 space-y-5">
+        <div className="flex items-center justify-between flex-wrap gap-2 pb-4 border-b border-[var(--fm-border)]">
           <div>
-            <p className="text-xs text-[#757982]">{journey.connectingStation}</p>
-            <h2 className="text-base font-bold text-[#1E2022]">{journey.label}</h2>
+            <p className="text-xs text-[var(--fm-text-secondary)]">{journey.connectingStation}</p>
+            <h2 className="text-base font-bold text-[var(--fm-text)]">{journey.label}</h2>
           </div>
-          <span className="text-xs font-mono-tabular font-semibold text-[#EB5E4C]">
+          <span className="text-xs font-mono-tabular font-semibold text-[#176B52]">
             {t.protection.availableSlack}: {evalRes.availableSlackMinutes} {t.common.mins}
           </span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {/* Train A Arrival Platform & Coach */}
-          <div className="p-4 rounded-xl bg-[#F6F4F0] border border-[#E5E2DC] space-y-3">
-            <div className="flex items-center justify-between text-xs font-semibold text-[#EB5E4C]">
+          <div className="p-4 rounded-xl bg-[var(--fm-surface-subtle)] border border-[var(--fm-border)] space-y-3">
+            <div className="flex items-center justify-between text-xs font-semibold text-[#C62828]">
               <span className="inline-flex items-center gap-1.5">
                 <MapPin className="w-4 h-4" />
-                <span>{t.common.trainA} Platform & Coach</span>
+                <span>{t.common.trainA} Platform &amp; Coach</span>
               </span>
-              <span className="font-mono-tabular font-bold text-[#1E2022]">Coach {coachA}</span>
+              <span className="font-mono-tabular font-bold text-[var(--fm-text)]">Coach {coachA}</span>
             </div>
-            <p className="text-lg font-bold text-[#1E2022]">{journey.trainA.platform}</p>
+            <p className="text-lg font-bold text-[var(--fm-text)]">{journey.trainA.platform}</p>
             <div className="flex flex-wrap gap-1.5">
               {SAMPLE_PLATFORMS.map((pf) => (
                 <button
@@ -104,9 +110,9 @@ export const PlatformWatchPage: React.FC = () => {
                       footbridgeMinutes: same ? 0 : 8,
                     });
                   }}
-                  className={`px-2.5 py-1.5 rounded-md border text-xs font-medium cursor-pointer ${
+                  className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
                     journey.trainA.platform === pf
-                      ? 'bg-[#F06A54] border-[#F06A54] text-white'
+                      ? 'bg-[#C62828] border-[#C62828] text-white'
                       : 'bg-white border-[#E3E5EA] text-[#1E2022]'
                   }`}
                 >
@@ -122,7 +128,7 @@ export const PlatformWatchPage: React.FC = () => {
                   onClick={() => updateDelaysAndBuffers(journey.id, { coachA: spec.code })}
                   className={`px-2 py-1 rounded border text-[11px] font-bold font-mono-tabular cursor-pointer ${
                     coachA === spec.code
-                      ? 'bg-[#F06A54] border-[#F06A54] text-white'
+                      ? 'bg-[#C62828] border-[#C62828] text-white'
                       : 'bg-white border-[#E3E5EA] text-[#1E2022]'
                   }`}
                 >
@@ -133,15 +139,15 @@ export const PlatformWatchPage: React.FC = () => {
           </div>
 
           {/* Train B Departure Platform & Coach */}
-          <div className="p-4 rounded-xl bg-[#F6F4F0] border border-[#E5E2DC] space-y-3">
-            <div className="flex items-center justify-between text-xs font-semibold text-[#1E73BE]">
+          <div className="p-4 rounded-xl bg-[var(--fm-surface-subtle)] border border-[var(--fm-border)] space-y-3">
+            <div className="flex items-center justify-between text-xs font-semibold text-[#1B5698]">
               <span className="inline-flex items-center gap-1.5">
                 <MapPin className="w-4 h-4" />
-                <span>{t.common.trainB} Platform & Coach</span>
+                <span>{t.common.trainB} Platform &amp; Coach</span>
               </span>
-              <span className="font-mono-tabular font-bold text-[#1E2022]">Coach {coachB}</span>
+              <span className="font-mono-tabular font-bold text-[var(--fm-text)]">Coach {coachB}</span>
             </div>
-            <p className="text-lg font-bold text-[#1E2022]">{journey.trainB.platform}</p>
+            <p className="text-lg font-bold text-[var(--fm-text)]">{journey.trainB.platform}</p>
             <div className="flex flex-wrap gap-1.5">
               {SAMPLE_PLATFORMS.map((pf) => (
                 <button
@@ -154,10 +160,10 @@ export const PlatformWatchPage: React.FC = () => {
                       footbridgeMinutes: same ? 0 : 8,
                     });
                   }}
-                  className={`px-2.5 py-1.5 rounded-md border text-xs font-medium cursor-pointer ${
+                  className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
                     journey.trainB.platform === pf
-                      ? 'bg-[#1E73BE] border-[#1E73BE] text-white'
-                      : 'bg-white border-[#E3E5EA] text-[#1E2022]'
+                      ? 'bg-[#1B5698] border-[#1B5698] text-white'
+                      : 'bg-[var(--fm-surface)] border-[var(--fm-border)] text-[var(--fm-text)]'
                   }`}
                 >
                   {pf}
@@ -172,8 +178,8 @@ export const PlatformWatchPage: React.FC = () => {
                   onClick={() => updateDelaysAndBuffers(journey.id, { coachB: spec.code })}
                   className={`px-2 py-1 rounded border text-[11px] font-bold font-mono-tabular cursor-pointer ${
                     coachB === spec.code
-                      ? 'bg-[#1E73BE] border-[#1E73BE] text-white'
-                      : 'bg-white border-[#E3E5EA] text-[#1E2022]'
+                      ? 'bg-[#1B5698] border-[#1B5698] text-white'
+                      : 'bg-[var(--fm-surface)] border-[var(--fm-border)] text-[var(--fm-text)]'
                   }`}
                 >
                   {spec.code}
@@ -187,8 +193,8 @@ export const PlatformWatchPage: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-2">
           <div className="space-y-1.5">
             <div className="flex justify-between text-xs">
-              <span className="font-semibold text-[#1E2022]">{t.wizard.platformWalk}</span>
-              <span className="font-mono-tabular font-bold text-[#EB5E4C]">
+              <span className="font-semibold text-[var(--fm-text)]">{t.wizard.platformWalk}</span>
+              <span className="font-mono-tabular font-bold text-[#176B52]">
                 {journey.platformWalkMinutes} {t.common.mins}
               </span>
             </div>
@@ -200,14 +206,14 @@ export const PlatformWatchPage: React.FC = () => {
               onChange={(e) =>
                 updateDelaysAndBuffers(journey.id, { platformWalkMinutes: Number(e.target.value) })
               }
-              className="w-full accent-[#EB5E4C]"
+              className="w-full accent-[#176B52]"
             />
           </div>
 
           <div className="space-y-1.5">
             <div className="flex justify-between text-xs">
-              <span className="font-semibold text-[#1E2022]">{t.wizard.footbridgeTime}</span>
-              <span className="font-mono-tabular font-bold text-[#EB5E4C]">
+              <span className="font-semibold text-[var(--fm-text)]">{t.wizard.footbridgeTime}</span>
+              <span className="font-mono-tabular font-bold text-[#176B52]">
                 {journey.footbridgeMinutes} {t.common.mins}
               </span>
             </div>
@@ -219,12 +225,12 @@ export const PlatformWatchPage: React.FC = () => {
               onChange={(e) =>
                 updateDelaysAndBuffers(journey.id, { footbridgeMinutes: Number(e.target.value) })
               }
-              className="w-full accent-[#EB5E4C]"
+              className="w-full accent-[#176B52]"
             />
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-[#FDF0ED] border border-[#F5C6BD] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+        <div className="p-4 rounded-xl bg-[var(--fm-surface-subtle)] border border-[var(--fm-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
           <span className="text-[#1E2022]">
             {samePlatform
               ? 'Same-platform connection detected — footbridge walk time set to 0 mins.'
@@ -233,7 +239,7 @@ export const PlatformWatchPage: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate('/protection')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#F06A54] hover:bg-[#E05943] text-white font-semibold whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#176B52] hover:bg-[#104C3B] text-white font-semibold whitespace-nowrap cursor-pointer transition-colors"
           >
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>{t.features.connectionProtection.title}</span>

@@ -182,8 +182,8 @@ export interface TranslationDict {
 }
 
 const EN_DICT: TranslationDict = {
-  brand: 'Fog Mode',
-  corePromise: 'Your Connection. Our Priority.',
+  brand: 'Sukhad Yatra',
+  corePromise: 'Smarter Journeys. Safer Connections.',
   supportingMessage:
     'We monitor your connecting trains, predict connection risks, alert you early and help you find alternative travel options.',
   homeHeading: 'Your Journey, Protected.',
@@ -198,22 +198,22 @@ const EN_DICT: TranslationDict = {
     help: 'Help',
   },
   features: {
-    addConnection: { title: 'Add Connection', desc: 'Enter Train A, Train B & transfer needs' },
-    myJourney: { title: 'My Journey', desc: 'View & manage saved connections' },
-    connectionProtection: { title: 'Connection Protection', desc: 'Live slack & risk monitor' },
-    planB: { title: 'Plan B', desc: 'Alternative trains & road options' },
-    escapePlan: { title: 'Escape Plan', desc: 'Rail, bus, metro & cab recovery' },
-    pnrAssistant: { title: 'PNR Assistant', desc: 'Linked vs separate ticket guidance' },
-    platformWatch: { title: 'Platform Watch', desc: 'Track platform & footbridge time' },
-    liveAlerts: { title: 'Live Alerts', desc: 'Early connection risk warnings' },
-    pickupMode: { title: 'Pickup Mode', desc: 'Share read-only ETA with family' },
-    refundAssistant: { title: 'Refund Assistant', desc: 'TDR rules & surrender deadlines' },
-    nightSafety: { title: 'Night Safety', desc: 'Late-night waiting & transit safety' },
-    delayHistory: { title: 'Delay History', desc: 'Historical winter fog corridor data' },
-    winterBuffer: { title: 'Winter Buffer', desc: 'Adjust fog & safety margin cushions' },
-    fogReplay: { title: 'Fog Replay', desc: 'Simulate 8 railway delay scenarios' },
-    coach3d: { title: '3D Coach & Platform', desc: 'Interactive train, coach & FOB map' },
-    settingsHelp: { title: 'Settings & Help', desc: 'Language, defaults & passenger guide' },
+    addConnection: { title: 'Plan Journey', desc: 'Add your 2 trains & transfer time' },
+    myJourney: { title: 'My Journeys', desc: 'See all your saved train trips' },
+    connectionProtection: { title: 'Connection Check', desc: 'Check if you will catch your next train' },
+    planB: { title: 'Plan B', desc: 'Next trains & buses if your train is late' },
+    escapePlan: { title: 'Escape Plan', desc: 'Bus, metro & cab options if missed' },
+    pnrAssistant: { title: 'PNR & Ticket Rules', desc: 'Single ticket vs separate ticket rules' },
+    platformWatch: { title: 'Platform Walk', desc: 'Check platforms & footbridge walk time' },
+    liveAlerts: { title: 'Travel Alerts', desc: 'Early delay & missed-train warnings' },
+    pickupMode: { title: 'Family Pickup', desc: 'Share live train arrival link with family' },
+    refundAssistant: { title: 'Ticket Refund Help', desc: '3-hour rule & easy refund steps' },
+    nightSafety: { title: 'Night Safety', desc: 'Safe station waiting rooms & 139 help' },
+    delayHistory: { title: 'Past Fog Delays', desc: 'Typical winter delay trends by route' },
+    winterBuffer: { title: 'Winter Extra Time', desc: 'Add extra cushion for fog season' },
+    fogReplay: { title: 'Delay Demo', desc: 'Watch sample delay examples' },
+    coach3d: { title: '3D Coach Guide', desc: 'See your coach position & station map' },
+    settingsHelp: { title: 'Settings & Help', desc: 'Change language & simple app guide' },
   },
   status: {
     SAFE: 'SAFE',
@@ -234,7 +234,7 @@ const EN_DICT: TranslationDict = {
     ACTION_REQUIRED: 'Action Required',
   },
   promise: {
-    heading: 'How Fog Mode Protects Your Connection',
+    heading: 'How Sukhad Yatra Protects Your Connection',
     sub: 'A simple four-step protection workflow built for Indian connecting rail journeys.',
     steps: [
       { title: '1. MONITOR', desc: 'Continuously monitor both train journeys using available data.' },
@@ -285,17 +285,17 @@ const EN_DICT: TranslationDict = {
     prevBtn: 'Previous',
   },
   protection: {
-    title: 'Connection Protection',
-    timeRemaining: 'Time to Train B departure',
-    trainAExpectedArrival: 'Train A expected arrival',
-    trainBExpectedDeparture: 'Train B expected departure',
-    requiredTransferTime: 'Required transfer time',
-    availableSlack: 'Available slack',
-    latestUpdate: 'Latest update',
-    monitoringState: 'Protection state',
-    viewPlanB: 'View Plan B',
+    title: 'Connection Check',
+    timeRemaining: 'Time left until 2nd train departs',
+    trainAExpectedArrival: '1st train expected arrival',
+    trainBExpectedDeparture: '2nd train expected departure',
+    requiredTransferTime: 'Time needed to switch trains',
+    availableSlack: 'Extra buffer time left',
+    latestUpdate: 'Last updated',
+    monitoringState: 'Trip status',
+    viewPlanB: 'See Next Trains (Plan B)',
     disclaimer:
-      'Fog Mode calculates risk from your inputs and available schedules. Connections are not guaranteed unless covered by an eligible Indian Railways linked-PNR rule.',
+      'Sukhad Yatra checks risk using your timings and available train schedules. Indian Railways only covers missed-connection refunds under linked-PNR rules.',
   },
   planB: {
     title: 'Plan B — Alternative Journeys',
@@ -317,7 +317,7 @@ const EN_DICT: TranslationDict = {
     nextAction: 'Next action',
     noAlertsTitle: 'No alerts in history yet',
     noAlertsDesc: 'Smart Alerts are created automatically whenever your connection risk state changes.',
-    backendReadyBadge: 'Mock Notification Stream · Backend Ready',
+    backendReadyBadge: 'Travel Alerts Active',
   },
   empty: {
     title: 'No connecting journey added yet',
@@ -350,8 +350,8 @@ const EN_DICT: TranslationDict = {
 };
 
 const HI_DICT: TranslationDict = {
-  brand: 'Fog Mode',
-  corePromise: 'आपका कनेक्शन। हमारी प्राथमिकता।',
+  brand: 'Sukhad Yatra',
+  corePromise: 'बेहतर यात्रा। सुरक्षित कनेक्शन।',
   supportingMessage:
     'हम आपकी दोनों कनेक्टिंग ट्रेनों पर नज़र रखते हैं, जोखिम का अनुमान लगाते हैं, समय से पहले अलर्ट देते हैं और विकल्प खोजने में मदद करते हैं।',
   homeHeading: 'आपकी यात्रा, सुरक्षित।',
@@ -392,7 +392,7 @@ const HI_DICT: TranslationDict = {
     ACTION_REQUIRED: 'तुरंत कार्रवाई ज़रूरी',
   },
   promise: {
-    heading: 'Fog Mode आपके कनेक्शन की रक्षा कैसे करता है',
+    heading: 'Sukhad Yatra आपके कनेक्शन की रक्षा कैसे करता है',
     sub: 'भारतीय रेल कनेक्टिंग यात्राओं के लिए चार-चरणीय सुरक्षा प्रक्रिया।',
     steps: [
       { title: '1. निगरानी (MONITOR)', desc: 'उपलब्ध डेटा के आधार पर दोनों ट्रेनों की लगातार निगरानी।' },
@@ -453,7 +453,7 @@ const HI_DICT: TranslationDict = {
     monitoringState: 'सुरक्षा स्थिति',
     viewPlanB: 'प्लान B देखें',
     disclaimer:
-      'Fog Mode आपके इनपुट और उपलब्ध समय-सारणी से जोखिम की गणना करता है। जब तक वैध लिंक्ड-PNR नियम लागू न हो, कनेक्शन की गारंटी नहीं मानी जाती।',
+      'Sukhad Yatra आपके इनपुट और उपलब्ध समय-सारणी से जोखिम की गणना करता है। जब तक वैध लिंक्ड-PNR नियम लागू न हो, कनेक्शन की गारंटी नहीं मानी जाती।',
   },
   planB: {
     title: 'प्लान B — वैकल्पिक यात्राएं',

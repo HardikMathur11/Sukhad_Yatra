@@ -29,6 +29,7 @@ export type TransferProfileId =
 export type TicketRelationship = 'LINKED' | 'SEPARATE' | 'UNKNOWN';
 
 export type DataSourceType =
+  | 'LIVE'
   | 'SCHEDULED'
   | 'USER_REPORTED'
   | 'SIMULATED'
@@ -231,6 +232,7 @@ export interface SimulationScenario {
 
 export interface AppSettings {
   language: Language;
+  theme?: 'light' | 'dark' | 'night';
   defaultTransferProfile: TransferProfileId;
   defaultWinterBufferMinutes: number;
   defaultSafetyMarginMinutes: number;
