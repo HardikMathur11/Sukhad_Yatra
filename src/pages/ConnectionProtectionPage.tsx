@@ -352,8 +352,8 @@ export const ConnectionProtectionPage: React.FC = () => {
         </div>
       )}
 
-      {/* Main Connection Decision Banner */}
-      <Card padding="lg" className="space-y-5">
+      {/* Main Connection Monitoring Card */}
+      <Card padding="lg" className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--fm-border)]">
           <div className="min-w-0">
             <p className="text-xs font-semibold text-[#176B52]">
@@ -366,7 +366,16 @@ export const ConnectionProtectionPage: React.FC = () => {
           <RiskStatus status={evalRes.status} lang={lang} size="lg" />
         </div>
 
-        {/* Risk Explanation + Action Stack */}
+        <DataFreshnessIndicator
+          evaluation={evalRes}
+          trainALastUpdated={journey.trainA.lastUpdated}
+          trainBLastUpdated={journey.trainB.lastUpdated}
+          apiError={journey.apiError}
+          nowMs={nowMs}
+          lang={lang}
+        />
+
+        {/* Risk Explanation Card + Action Stack */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
           <div className="lg:col-span-2">
             <RiskStatus
@@ -409,32 +418,22 @@ export const ConnectionProtectionPage: React.FC = () => {
           </div>
         </div>
 
-        <DataFreshnessIndicator
+        <ConnectionSummaryMetrics
+          journey={journey}
           evaluation={evalRes}
-          trainALastUpdated={journey.trainA.lastUpdated}
-          trainBLastUpdated={journey.trainB.lastUpdated}
-          apiError={journey.apiError}
-          nowMs={nowMs}
-          lang={lang}
+          delayAText={delayAText}
+          delayBText={delayBText}
+          statusColor={meta.color}
+        />
+
+        <ConnectionTimeline
+          journey={journey}
+          evaluation={evalRes}
+          delayAText={delayAText}
+          delayBText={delayBText}
+          statusColor={meta.color}
         />
       </Card>
-
-      {/* Un-nested 4-Tile Metric Strip & Timeline */}
-      <ConnectionSummaryMetrics
-        journey={journey}
-        evaluation={evalRes}
-        delayAText={delayAText}
-        delayBText={delayBText}
-        statusColor={meta.color}
-      />
-
-      <ConnectionTimeline
-        journey={journey}
-        evaluation={evalRes}
-        delayAText={delayAText}
-        delayBText={delayBText}
-        statusColor={meta.color}
-      />
 
       {/* Desktop Side-by-Side Workspace: Delay Controls beside Interactive 3D Train Twin */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">

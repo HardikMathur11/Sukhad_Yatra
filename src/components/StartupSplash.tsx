@@ -385,6 +385,12 @@ export const StartupSplash: React.FC = () => {
   const [webglReady, setWebglReady] = useState(true);
   const canvasHostRef = useRef<HTMLDivElement>(null);
 
+  const handleSkipIntro = () => {
+    hasCompletedInitialIntro = true;
+    setPhase('exiting');
+    window.setTimeout(() => setPhase('done'), 260);
+  };
+
   useEffect(() => {
     if (phase === 'done') return;
 
@@ -810,6 +816,15 @@ export const StartupSplash: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {/* Unobtrusive Skip Intro Button */}
+        <button
+          type="button"
+          onClick={handleSkipIntro}
+          className="fixed bottom-6 right-6 z-30 px-3.5 py-1.5 rounded-full bg-white/85 hover:bg-white border border-[#E2E6DE] shadow-sm text-xs font-semibold text-[#14231D] cursor-pointer transition-colors"
+        >
+          Skip →
+        </button>
       </div>
     </div>
   );

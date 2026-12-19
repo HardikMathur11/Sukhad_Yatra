@@ -32,23 +32,11 @@ Parameters:
     NoEcho: true
     Default: ''
     Description: Optional comma-separated fallback RailRadar API keys (up to 4)
-  SageMakerEndpointName:
-    Type: String
-    Default: ''
-    Description: Deployed Amazon SageMaker endpoint name for delay prediction, Plan B, and Rail Sewak AI
-  SageMakerApiKey:
+  GroqApiKey:
     Type: String
     NoEcho: true
     Default: ''
-    Description: Amazon SageMaker inference endpoint API key for Rail Sewak and Trip Finder
-  SageMakerInferenceUrl:
-    Type: String
-    Default: ''
-    Description: Optional Amazon SageMaker inference gateway URL when invoking via HTTPS
-  SageMakerModel:
-    Type: String
-    Default: 'openai/gpt-oss-120b'
-    Description: Model identifier for Amazon SageMaker inference endpoint
+    Description: Primary server-side Groq API key for Rail Sewak AI assistant
   GeminiApiKey:
     Type: String
     NoEcho: true
@@ -238,7 +226,7 @@ Resources:
       Handler: lambdas/planB.handler
       Environment:
         Variables:
-          SAGEMAKER_ENDPOINT_NAME: !Ref SageMakerEndpointName
+          SAGEMAKER_ENDPOINT_NAME: ''
       Policies:
         - DynamoDBReadPolicy:
             TableName: !Ref TripsTable
@@ -356,7 +344,7 @@ Resources:
       Handler: lambdas/predictDelay.handler
       Environment:
         Variables:
-          SAGEMAKER_ENDPOINT_NAME: !Ref SageMakerEndpointName
+          SAGEMAKER_ENDPOINT_NAME: ''
       Policies:
         - DynamoDBReadPolicy:
             TableName: !Ref TripsTable
@@ -382,17 +370,8 @@ Resources:
       Handler: lambdas/railSewak.handler
       Environment:
         Variables:
-          SAGEMAKER_ENDPOINT_NAME: !Ref SageMakerEndpointName
-          SAGEMAKER_API_KEY: !Ref SageMakerApiKey
-          SAGEMAKER_INFERENCE_URL: !Ref SageMakerInferenceUrl
-          SAGEMAKER_MODEL: !Ref SageMakerModel
+          GROQ_API_KEY: !Ref GroqApiKey
           GEMINI_API_KEY: !Ref GeminiApiKey
-      Policies:
-        - Statement:
-            - Effect: Allow
-              Action:
-                - sagemaker:InvokeEndpoint
-              Resource: '*'
       Events:
         RailSewakApi:
           Type: HttpApi
@@ -408,18 +387,9 @@ Resources:
       Handler: lambdas/tripFinder.handler
       Environment:
         Variables:
-          SAGEMAKER_ENDPOINT_NAME: !Ref SageMakerEndpointName
-          SAGEMAKER_API_KEY: !Ref SageMakerApiKey
-          SAGEMAKER_INFERENCE_URL: !Ref SageMakerInferenceUrl
-          SAGEMAKER_MODEL: !Ref SageMakerModel
+          GROQ_API_KEY: !Ref GroqApiKey
           GEMINI_API_KEY: !Ref GeminiApiKey
           RAILRADAR_API_KEY: !Ref RailRadarApiKey
-      Policies:
-        - Statement:
-            - Effect: Allow
-              Action:
-                - sagemaker:InvokeEndpoint
-              Resource: '*'
       Events:
         TripFinderApi:
           Type: HttpApi

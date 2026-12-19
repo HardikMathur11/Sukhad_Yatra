@@ -20,21 +20,21 @@ const CORE_TOOLS = [
     to: '/my-journey',
     icon: RouteIcon,
     topBorder: 'border-t-[#1B5698]',
-    iconClass: 'bg-[#1B5698]/12 border-[#1B5698]/25 text-[#1B5698]',
+    iconClass: 'bg-[#1B5698]/10 border-[#1B5698]/25 text-[#1B5698]',
   },
   {
     id: 'connectionProtection',
     to: '/protection',
     icon: ShieldCheck,
     topBorder: 'border-t-[#16865D]',
-    iconClass: 'bg-[#16865D]/12 border-[#16865D]/25 text-[#16865D]',
+    iconClass: 'bg-[#16865D]/10 border-[#16865D]/25 text-[#16865D]',
   },
   {
     id: 'pnrAssistant',
     to: '/pnr',
     icon: FileSearch,
-    topBorder: 'border-t-[#6D28D9]',
-    iconClass: 'bg-[#6D28D9]/10 border-[#6D28D9]/25 text-[#5B21B6]',
+    topBorder: 'border-t-[#1B5698]',
+    iconClass: 'bg-[#1B5698]/10 border-[#1B5698]/25 text-[#1B5698]',
   },
   {
     id: 'refundAssistant',
@@ -54,8 +54,8 @@ const CORE_TOOLS = [
     id: 'pickupMode',
     to: '/pickup',
     icon: Share2,
-    topBorder: 'border-t-[#0F766E]',
-    iconClass: 'bg-[#0F766E]/10 border-[#0F766E]/25 text-[#0F766E]',
+    topBorder: 'border-t-[#176B52]',
+    iconClass: 'bg-[#176B52]/10 border-[#176B52]/25 text-[#176B52]',
   },
 ] as const;
 
