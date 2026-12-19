@@ -359,12 +359,37 @@ function createSukhadYatra3DTrain(): Built3DTrain {
   };
 }
 
+function createSunriseSkyTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 16;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, '#D4E4F4');
+    grad.addColorStop(0.48, '#EAF2F8');
+    grad.addColorStop(0.78, '#FBF1E3');
+    grad.addColorStop(1, '#F6DFC6');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 16, 256);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export const StartupSplash: React.FC = () => {
   const [phase, setPhase] = useState<'active' | 'exiting' | 'done'>(() =>
     hasCompletedInitialIntro ? 'done' : 'active'
   );
   const [webglReady, setWebglReady] = useState(true);
   const canvasHostRef = useRef<HTMLDivElement>(null);
+
+  const handleSkipIntro = () => {
+    hasCompletedInitialIntro = true;
+    setPhase('exiting');
+    window.setTimeout(() => setPhase('done'), 260);
+  };
 
   useEffect(() => {
     if (phase === 'done') return;
@@ -421,21 +446,22 @@ export const StartupSplash: React.FC = () => {
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
-    // Golden-Morning Atmospheric Horizon + Soft Mist Depth
+    // Golden-Morning Atmospheric Horizon + Soft Sunrise Sky Gradient
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xf1f6f9);
-    scene.fog = new THREE.Fog(0xf1f6f9, 48, 128);
+    const skyTexture = createSunriseSkyTexture();
+    scene.background = skyTexture;
+    scene.fog = new THREE.Fog(0xf5ece2, 48, 130);
 
     const isMobile = width < 640;
-    const camera = new THREE.PerspectiveCamera(isMobile ? 44 : 34, width / height, 0.2, 190);
-    camera.position.set(8.5, isMobile ? 3.8 : 2.9, isMobile ? 20 : 14.2);
+    const camera = new THREE.PerspectiveCamera(isMobile ? 43 : 33, width / height, 0.2, 190);
+    camera.position.set(8.2, isMobile ? 3.5 : 2.75, isMobile ? 19.5 : 13.8);
     camera.lookAt(0, 1.85, 0);
 
-    const hemi = new THREE.HemisphereLight(0xfffcf5, 0xd4e0da, 1.35);
+    const hemi = new THREE.HemisphereLight(0xfff9ee, 0xd0ddd6, 1.38);
     scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight(0xfff4de, 2.3);
-    sun.position.set(20, 22, 18);
+    const sun = new THREE.DirectionalLight(0xffeed4, 2.45);
+    sun.position.set(22, 20, 18);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
     sun.shadow.camera.near = 2;
@@ -446,7 +472,7 @@ export const StartupSplash: React.FC = () => {
     sun.shadow.camera.bottom = -16;
     scene.add(sun);
 
-    const fill = new THREE.DirectionalLight(0xdcebf9, 0.75);
+    const fill = new THREE.DirectionalLight(0xd5e8fb, 0.85);
     fill.position.set(-16, 9, -12);
     scene.add(fill);
 
@@ -460,6 +486,42 @@ export const StartupSplash: React.FC = () => {
       envMats.push(m);
       return m;
     };
+
+    // Soft Glowing Morning Sun Disc over Distant Horizon
+    const sunDisc = new THREE.Mesh(
+      regGeo(new THREE.CircleGeometry(7.5, 32)),
+      regMat(
+        new THREE.MeshBasicMaterial({
+          color: 0xffe4b5,
+          transparent: true,
+          opacity: 0.55,
+          fog: false,
+        })
+      )
+    );
+    sunDisc.position.set(34, 13, -72);
+    scene.add(sunDisc);
+
+    // Subtle Drifting Morning Mist Particles
+    const mistCount = 90;
+    const mistPositions = new Float32Array(mistCount * 3);
+    for (let i = 0; i < mistCount; i++) {
+      mistPositions[i * 3] = (Math.random() - 0.5) * 84;
+      mistPositions[i * 3 + 1] = 0.45 + Math.random() * 4.5;
+      mistPositions[i * 3 + 2] = (Math.random() - 0.5) * 18;
+    }
+    const mistGeo = regGeo(new THREE.BufferGeometry());
+    mistGeo.setAttribute('position', new THREE.BufferAttribute(mistPositions, 3));
+    const mistMat = regMat(
+      new THREE.PointsMaterial({
+        color: 0xffffff,
+        size: 0.24,
+        transparent: true,
+        opacity: 0.45,
+      })
+    );
+    const mistPoints = new THREE.Points(mistGeo, mistMat);
+    scene.add(mistPoints);
 
     // Ground, Ballast & Foreground Green Meadow
     const groundMat = regMat(
@@ -610,10 +672,40 @@ export const StartupSplash: React.FC = () => {
     sigGreenLight.position.set(14, 4.3, -3.0);
     scene.add(sigGreenLight);
 
+    // Foreground Station Platform Edge with Yellow Safety Tactile Strip
+    const platformEdge = new THREE.Mesh(
+      regGeo(new THREE.BoxGeometry(64, 0.55, 2.2)),
+      regMat(new THREE.MeshStandardMaterial({ color: 0xe2e5df, roughness: 0.85 }))
+    );
+    platformEdge.position.set(8, 0.24, -3.5);
+    platformEdge.receiveShadow = true;
+    scene.add(platformEdge);
+
+    const safetyLine = new THREE.Mesh(
+      regGeo(new THREE.BoxGeometry(64, 0.04, 0.16)),
+      regMat(new THREE.MeshStandardMaterial({ color: 0xf4b400, roughness: 0.55 }))
+    );
+    safetyLine.position.set(8, 0.52, -2.56);
+    scene.add(safetyLine);
+
+    // Warm Platform Lamp Posts
+    const poleMat = regMat(new THREE.MeshStandardMaterial({ color: 0x263238, metalness: 0.6 }));
+    const lampBulbMat = regMat(
+      new THREE.MeshStandardMaterial({ color: 0xfff8dc, emissive: 0xffd54f, emissiveIntensity: 2.0 })
+    );
+    for (const lx of [-10, 6, 22]) {
+      const pole = new THREE.Mesh(regGeo(new THREE.CylinderGeometry(0.06, 0.08, 3.6, 8)), poleMat);
+      pole.position.set(lx, 2.25, -4.1);
+      scene.add(pole);
+      const bulb = new THREE.Mesh(regGeo(new THREE.SphereGeometry(0.16, 10, 10)), lampBulbMat);
+      bulb.position.set(lx, 4.05, -3.95);
+      scene.add(bulb);
+    }
+
     // Build Multi-Color 3D Express Train
     const train = createSukhadYatra3DTrain();
-    const startX = -38;
-    const endX = 76;
+    const startX = -26;
+    const endX = 56;
     train.root.position.set(startX, 0.14, 0);
     scene.add(train.root);
 
@@ -625,8 +717,8 @@ export const StartupSplash: React.FC = () => {
 
     let rafId = 0;
     const startTs = performance.now();
-    const delayMs = 380;
-    const travelMs = 2520;
+    const delayMs = 260;
+    const travelMs = 2850;
 
     const animate = (now: number) => {
       const elapsed = now - startTs;
@@ -634,7 +726,6 @@ export const StartupSplash: React.FC = () => {
       const eased = -(Math.cos(Math.PI * tNorm) - 1) / 2;
 
       const xPos = startX + (endX - startX) * eased;
-      // Subtle realistic rail-joint vibration while speeding down the track
       const railBounce = tNorm > 0 && tNorm < 1 ? Math.sin(xPos * 1.45) * 0.012 : 0;
       train.root.position.set(xPos, 0.14 + railBounce, 0);
 
@@ -643,13 +734,15 @@ export const StartupSplash: React.FC = () => {
         w.rotation.z = wheelRot;
       }
 
+      mistPoints.position.x = -tNorm * 6;
+
       const camOffset = (eased - 0.5) * 5.2;
-      camera.position.x = 7.8 + camOffset;
-      camera.position.y = (isMobile ? 3.8 : 2.9) - tNorm * 0.25;
-      camera.lookAt(camOffset * 0.45, 1.85, 0);
+      camera.position.x = 7.6 + camOffset;
+      camera.position.y = (isMobile ? 3.5 : 2.75) - tNorm * 0.2;
+      camera.lookAt(camOffset * 0.48, 1.85, 0);
 
       renderer?.render(scene, camera);
-      if (elapsed < 3900) {
+      if (elapsed < 3950) {
         rafId = window.requestAnimationFrame(animate);
       }
     };
@@ -674,6 +767,7 @@ export const StartupSplash: React.FC = () => {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', onResize);
       train.dispose();
+      skyTexture.dispose();
       envGeos.forEach((g) => g.dispose());
       envMats.forEach((m) => m.dispose());
       renderer?.dispose();
@@ -701,8 +795,8 @@ export const StartupSplash: React.FC = () => {
         )}
 
         {/* Centered Glass-Backed Sukhad Yatra Branding */}
-        <div className="sy-brand-reveal pointer-events-none relative z-20 flex flex-col items-center justify-center text-center px-6 pt-[10vh] sm:pt-[12vh]">
-          <div className="px-6 py-5 sm:px-9 sm:py-6 rounded-2xl bg-white/75 backdrop-blur-md border border-white/80 shadow-[0_12px_36px_rgba(20,35,29,0.08)]">
+        <div className="sy-brand-reveal pointer-events-none relative z-20 flex flex-col items-center justify-center text-center px-6 pt-[9vh] sm:pt-[11vh]">
+          <div className="px-7 py-5 sm:px-10 sm:py-7 rounded-2xl bg-white/80 backdrop-blur-md border border-white shadow-[0_16px_44px_rgba(20,35,29,0.12)]">
             <p className="text-[10px] sm:text-xs font-bold tracking-[0.2em] text-[#1B5698] uppercase mb-2">
               Indian Railways Journey Companion
             </p>
@@ -717,8 +811,20 @@ export const StartupSplash: React.FC = () => {
             <p className="mt-3 text-xs sm:text-base font-semibold tracking-[0.06em] text-[#14231D]/80">
               Smarter Journeys. Safer Connections.
             </p>
+            <div className="mt-4 w-40 mx-auto h-1 rounded-full bg-[#176B52]/15 overflow-hidden">
+              <div className="h-full w-1/2 rounded-full bg-gradient-to-r from-[#176B52] via-[#1B5698] to-[#C62828] sy-track-glide" />
+            </div>
           </div>
         </div>
+
+        {/* Unobtrusive Skip Intro Button */}
+        <button
+          type="button"
+          onClick={handleSkipIntro}
+          className="fixed bottom-6 right-6 z-30 px-3.5 py-1.5 rounded-full bg-white/85 hover:bg-white border border-[#E2E6DE] shadow-sm text-xs font-semibold text-[#14231D] cursor-pointer transition-colors"
+        >
+          Skip →
+        </button>
       </div>
     </div>
   );

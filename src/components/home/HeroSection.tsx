@@ -126,7 +126,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               d="M44 168 H200 C216 168 220 96 238 96 H396"
               stroke="#176B52"
               strokeWidth="2.2"
-              strokeDasharray="4 4"
+              strokeDasharray="6 6"
+              className="sy-dash-flow"
             />
 
             <circle cx="220" cy="132" r="7" fill="#176B52" stroke="#FFFFFF" strokeWidth="2.2" />

@@ -150,7 +150,30 @@
 
 .sy-brand-reveal {
   opacity: 0;
-  animation: syBrandReveal 650ms cubic-bezier(0.22, 1, 0.36, 1) 2.45s forwards;
+  animation: syBrandReveal 700ms cubic-bezier(0.22, 1, 0.36, 1) 0.95s forwards;
+}
+
+@keyframes syTrackGlide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.sy-track-glide {
+  animation: syTrackGlide 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes syDashFlow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.sy-dash-flow {
+  animation: syDashFlow 1.6s linear infinite;
 }
 
 .fm-animate-page {
@@ -174,6 +197,8 @@
   }
   .sy-env-in,
   .sy-brand-reveal,
+  .sy-track-glide,
+  .sy-dash-flow,
   .fm-animate-page,
   .fm-skeleton {
     animation: none !important;
