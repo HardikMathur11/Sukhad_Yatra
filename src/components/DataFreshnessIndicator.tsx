@@ -62,7 +62,7 @@ export const DataFreshnessIndicator: React.FC<DataFreshnessIndicatorProps> = ({
         : 'Timing Not Available · Not Live';
 
   return (
-    <div className="rounded-xl border border-[var(--fm-border)] bg-[var(--fm-surface-subtle)] p-3.5 sm:p-4 space-y-2.5">
+    <div className="pt-4 border-t border-[var(--fm-border)] space-y-2.5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <span
           className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-semibold w-fit ${badgeStyle}`}

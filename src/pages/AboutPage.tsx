@@ -112,6 +112,61 @@ export const AboutPage: React.FC = () => {
         </div>
       </section>
 
+      {/* AWS Architecture & Open-Source License */}
+      <Card padding="md" className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[var(--fm-border)]">
+          <div>
+            <h2 className="text-base font-bold text-[var(--fm-text)]">
+              AWS Serverless Architecture
+            </h2>
+            <p className="text-xs text-[var(--fm-text-secondary)]">
+              Built on event-driven AWS services by Team Sukhad Yatra · Released under the MIT License.
+            </p>
+          </div>
+          <Badge tone="blue">MIT License</Badge>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+          {[
+            {
+              name: 'AWS Lambda',
+              role: '15 serverless handlers for status, Plan B, Escape Plan & AI',
+              cls: 'border-t-[#D98218] bg-[#D98218]/[0.05] text-[#9E5B08]',
+            },
+            {
+              name: 'Amazon DynamoDB',
+              role: '6 tables storing trips, 24h timetables, live cache & delay logs',
+              cls: 'border-t-[#1B5698] bg-[#1B5698]/[0.05] text-[#1B5698]',
+            },
+            {
+              name: 'Amazon EventBridge',
+              role: '5-minute scheduled rule polling active trains automatically',
+              cls: 'border-t-[#C62828] bg-[#C62828]/[0.05] text-[#9E1C1C]',
+            },
+            {
+              name: 'Amazon SNS',
+              role: 'Bilingual English & Hindi email alerts on delay or missed risk',
+              cls: 'border-t-[#7C3AED] bg-[#7C3AED]/[0.05] text-[#5B21B6]',
+            },
+            {
+              name: 'Amazon SageMaker',
+              role: 'Fog delay predictions, Rail Sewak chat & smart route finder',
+              cls: 'border-t-[#176B52] bg-[#176B52]/[0.06] text-[#104C3B]',
+            },
+          ].map((svc) => (
+            <div
+              key={svc.name}
+              className={`p-3 rounded-xl border border-[var(--fm-border)] border-t-3 space-y-1 ${svc.cls}`}
+            >
+              <p className="font-bold">{svc.name}</p>
+              <p className="text-[11px] text-[var(--fm-text-secondary)] leading-relaxed">
+                {svc.role}
+              </p>
+            </div>
+          ))}
+        </div>
+      </Card>
+
       {/* Data Transparency & Helplines */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Card padding="md" className="space-y-2.5">

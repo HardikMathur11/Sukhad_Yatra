@@ -1,4 +1,8 @@
-import { GoogleGenAI } from '@google/genai';
+import {
+  invokeSageMakerChat,
+  isSageMakerConfigured,
+  SageMakerNotConfiguredError,
+} from '../shared/sagemakerClient';
 import { ApiGatewayEvent, jsonResponse, parseBody } from './httpHelpers';
 
 interface IncomingMessage {
@@ -6,28 +10,8 @@ interface IncomingMessage {
   content: string;
 }
 
-function getConfiguredProvider():
-  | { kind: 'groq'; apiKey: string }
-  | { kind: 'gemini'; apiKey: string }
-  | { kind: 'openai'; apiKey: string }
-  | null {
-  const groqKey = (process.env.GROQ_API_KEY || '').trim();
-  if (groqKey && groqKey !== 'YOUR_GROQ_API_KEY' && groqKey !== 'MY_GROQ_API_KEY') {
-    return { kind: 'groq', apiKey: groqKey };
-  }
-  const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
-  if (geminiKey && geminiKey !== 'MY_GEMINI_API_KEY') {
-    return { kind: 'gemini', apiKey: geminiKey };
-  }
-  const openaiKey = (process.env.OPENAI_API_KEY || '').trim();
-  if (openaiKey && openaiKey !== 'MY_OPENAI_API_KEY') {
-    return { kind: 'openai', apiKey: openaiKey };
-  }
-  return null;
-}
-
 export function isRailSewakConfigured(): boolean {
-  return getConfiguredProvider() !== null;
+  return isSageMakerConfigured();
 }
 
 const SUKHAD_YATRA_APP_KNOWLEDGE = `
@@ -97,13 +81,12 @@ function buildSystemInstruction(context: any, lang?: string): string {
 }
 
 export async function handler(event: ApiGatewayEvent) {
-  const provider = getConfiguredProvider();
-  if (!provider) {
+  if (!isSageMakerConfigured()) {
     return jsonResponse(503, {
       error: 'AI_NOT_CONFIGURED',
       available: false,
       message:
-        'Rail Sewak AI is not configured on the backend server (set GROQ_API_KEY, GEMINI_API_KEY, or OPENAI_API_KEY in backend environment variables).',
+        'Rail Sewak Amazon SageMaker AI is not configured on the backend server (set SAGEMAKER_ENDPOINT_NAME or SAGEMAKER_API_KEY + SAGEMAKER_INFERENCE_URL).',
     });
   }
 
@@ -137,112 +120,31 @@ export async function handler(event: ApiGatewayEvent) {
       : 'APP_CONTEXT_AND_GENERAL';
 
   try {
-    if (provider.kind === 'groq') {
-      const model = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
-      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${provider.apiKey}`,
-        },
-        body: JSON.stringify({
-          model,
-          temperature: 0.25,
-          max_tokens: 1500,
-          messages: [
-            { role: 'system', content: systemInstruction },
-            ...messages.map((m) => ({ role: m.role, content: m.content.trim() })),
-          ],
-        }),
-        signal: AbortSignal.timeout(15000),
-      });
-
-      if (!res.ok) {
-        const errText = await res.text();
-        return jsonResponse(502, { error: `Groq AI returned ${res.status}: ${errText}` });
-      }
-      const json: any = await res.json();
-      const reply = String(json?.choices?.[0]?.message?.content || '').trim();
-      if (!reply) {
-        return jsonResponse(502, { error: 'Empty response from Groq model' });
-      }
-      return jsonResponse(200, {
-        reply,
-        provider: 'groq',
-        model,
-        dataBasis,
-      });
-    }
-
-    if (provider.kind === 'gemini') {
-      const ai = new GoogleGenAI({ apiKey: provider.apiKey });
-      const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-      const contents = messages.map((m) => ({
-        role: m.role === 'assistant' ? 'model' : 'user',
-        parts: [{ text: m.content.trim() }],
-      }));
-
-      const response = await ai.models.generateContent({
-        model,
-        contents,
-        config: {
-          systemInstruction,
-          temperature: 0.35,
-          maxOutputTokens: 700,
-        },
-      });
-
-      const reply = (response.text || '').trim();
-      if (!reply) {
-        return jsonResponse(502, { error: 'Empty response from Gemini model' });
-      }
-      return jsonResponse(200, {
-        reply,
-        provider: 'gemini',
-        model,
-        dataBasis,
-      });
-    }
-
-    // OpenAI fallback when OPENAI_API_KEY is configured instead of GEMINI_API_KEY
-    const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
-    const res = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${provider.apiKey}`,
-      },
-      body: JSON.stringify({
-        model,
-        temperature: 0.35,
-        max_tokens: 700,
-        messages: [
-          { role: 'system', content: systemInstruction },
-          ...messages.map((m) => ({ role: m.role, content: m.content.trim() })),
-        ],
-      }),
-      signal: AbortSignal.timeout(15000),
+    const result = await invokeSageMakerChat({
+      systemInstruction,
+      messages,
+      temperature: 0.25,
+      maxTokens: 1500,
+      timeoutMs: 15000,
     });
 
-    if (!res.ok) {
-      const errText = await res.text();
-      return jsonResponse(502, { error: `AI provider returned ${res.status}: ${errText}` });
-    }
-    const json: any = await res.json();
-    const reply = String(json?.choices?.[0]?.message?.content || '').trim();
-    if (!reply) {
-      return jsonResponse(502, { error: 'Empty response from OpenAI model' });
-    }
     return jsonResponse(200, {
-      reply,
-      provider: 'openai',
-      model,
+      reply: result.reply,
+      provider: result.provider,
+      model: result.model,
       dataBasis,
     });
   } catch (err: any) {
+    if (err instanceof SageMakerNotConfiguredError) {
+      return jsonResponse(503, {
+        error: 'AI_NOT_CONFIGURED',
+        available: false,
+        message: err.message,
+      });
+    }
     return jsonResponse(502, {
       error: 'AI_REQUEST_FAILED',
-      message: err?.message || 'Unable to reach AI service right now.',
+      message: err?.message || 'Unable to reach Amazon SageMaker AI service right now.',
     });
   }
 }

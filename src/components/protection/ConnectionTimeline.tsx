@@ -30,30 +30,36 @@ export const ConnectionTimeline: React.FC<ConnectionTimelineProps> = ({
           : '42%';
 
   return (
-    <div className="p-5 sm:p-6 rounded-2xl bg-[var(--fm-surface-subtle)] border border-[var(--fm-border)] space-y-4">
-      <div className="flex items-center justify-between text-xs flex-wrap gap-2">
-        <span className="font-bold text-[var(--fm-text)] text-sm">
-          Step-by-Step Train Switch Plan
+    <div className="rounded-xl bg-[var(--fm-surface)] border border-[var(--fm-border)] shadow-[0_1px_3px_rgba(20,35,29,0.04)] p-5 sm:p-6 space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[var(--fm-border)]">
+        <span className="font-bold text-[var(--fm-text)] text-base">
+          Journey Transfer Timeline
         </span>
-        <span className="text-[var(--fm-text-secondary)] font-mono-tabular">
-          {journey.transferMinutes}m walk + {journey.winterBufferMinutes}m fog +{' '}
-          {journey.safetyMarginMinutes}m safety +{' '}
-          {journey.platformWalkMinutes + journey.footbridgeMinutes}m bridge ={' '}
-          <strong className="text-[var(--fm-text)]">
-            {evaluation.requiredTransferTotalMinutes}m needed
-          </strong>
-        </span>
+        <div className="flex items-center gap-1.5 flex-wrap text-[11px] font-mono-tabular">
+          <span className="px-2 py-0.5 rounded bg-[#176B52]/10 text-[#104C3B] font-semibold">
+            {journey.transferMinutes}m walk
+          </span>
+          <span className="px-2 py-0.5 rounded bg-[#1B5698]/10 text-[#1B5698] font-semibold">
+            +{journey.winterBufferMinutes}m fog
+          </span>
+          <span className="px-2 py-0.5 rounded bg-[#D98218]/12 text-[#9E5B08] font-semibold">
+            +{journey.safetyMarginMinutes + journey.platformWalkMinutes + journey.footbridgeMinutes}m safety
+          </span>
+          <span className="px-2 py-0.5 rounded bg-[#6D28D9]/10 text-[#5B21B6] font-bold">
+            = {evaluation.requiredTransferTotalMinutes}m total
+          </span>
+        </div>
       </div>
 
       <div className="flex flex-col md:flex-row items-stretch md:items-center gap-4">
         {/* Step 1: First Train */}
-        <div className="flex-1 bg-[var(--fm-surface)] border border-[#C62828]/25 border-t-3 border-t-[#C62828] rounded-xl p-4 space-y-2">
+        <div className="flex-1 bg-[#C62828]/[0.03] border border-[#C62828]/20 border-t-3 border-t-[#C62828] rounded-xl p-4 space-y-2">
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="inline-flex items-center gap-1.5 font-bold text-[#C62828]">
               <Train className="w-3.5 h-3.5" />
               1. First Train Arrival
             </span>
-            <span className="font-mono-tabular text-[var(--fm-text-secondary)]">
+            <span className="px-2 py-0.5 rounded bg-[var(--fm-surface)] border border-[var(--fm-border)] font-mono-tabular text-[11px] text-[var(--fm-text-secondary)]">
               {journey.trainA.platform}
             </span>
           </div>
@@ -63,7 +69,7 @@ export const ConnectionTimeline: React.FC<ConnectionTimelineProps> = ({
           <p className="text-xs text-[var(--fm-text-secondary)]">
             {journey.trainA.fromStation} → {journey.connectingStation}
           </p>
-          <div className="pt-1.5 border-t border-[var(--fm-border)] flex items-center justify-between gap-2 text-xs font-mono-tabular">
+          <div className="pt-2 border-t border-[#C62828]/15 flex items-center justify-between gap-2 text-xs font-mono-tabular">
             <span className="text-[var(--fm-text-secondary)]">
               Delay: <strong className="text-[#C62828]">{delayAText}</strong>
             </span>
@@ -80,7 +86,7 @@ export const ConnectionTimeline: React.FC<ConnectionTimelineProps> = ({
         </div>
 
         {/* Step 2: Station Transfer */}
-        <div className="flex-1 bg-[var(--fm-surface)] border border-[#176B52]/25 border-t-3 border-t-[#176B52] rounded-xl p-4 space-y-2.5">
+        <div className="flex-1 bg-[#176B52]/[0.03] border border-[#176B52]/20 border-t-3 border-t-[#176B52] rounded-xl p-4 space-y-2.5">
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="inline-flex items-center gap-1.5 font-bold text-[#176B52]">
               <Footprints className="w-3.5 h-3.5" />
@@ -111,19 +117,19 @@ export const ConnectionTimeline: React.FC<ConnectionTimelineProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center justify-center shrink-0 text-[#176B52]">
+        <div className="flex items-center justify-center shrink-0 text-[#1B5698]">
           <ArrowDown className="w-4 h-4 md:hidden" />
           <ArrowRight className="w-5 h-5 hidden md:block" />
         </div>
 
         {/* Step 3: Second Train */}
-        <div className="flex-1 bg-[var(--fm-surface)] border border-[#1B5698]/25 border-t-3 border-t-[#1B5698] rounded-xl p-4 space-y-2">
+        <div className="flex-1 bg-[#1B5698]/[0.03] border border-[#1B5698]/20 border-t-3 border-t-[#1B5698] rounded-xl p-4 space-y-2">
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="inline-flex items-center gap-1.5 font-bold text-[#1B5698]">
               <ShieldCheck className="w-3.5 h-3.5" />
               3. Second Train Departure
             </span>
-            <span className="font-mono-tabular text-[var(--fm-text-secondary)]">
+            <span className="px-2 py-0.5 rounded bg-[var(--fm-surface)] border border-[var(--fm-border)] font-mono-tabular text-[11px] text-[var(--fm-text-secondary)]">
               {journey.trainB.platform}
             </span>
           </div>
@@ -133,7 +139,7 @@ export const ConnectionTimeline: React.FC<ConnectionTimelineProps> = ({
           <p className="text-xs text-[var(--fm-text-secondary)]">
             {journey.connectingStation} → {journey.trainB.toStation}
           </p>
-          <div className="pt-1.5 border-t border-[var(--fm-border)] flex items-center justify-between gap-2 text-xs font-mono-tabular">
+          <div className="pt-2 border-t border-[#1B5698]/15 flex items-center justify-between gap-2 text-xs font-mono-tabular">
             <span className="text-[var(--fm-text-secondary)]">
               Delay: <strong className="text-[#1B5698]">{delayBText}</strong>
             </span>

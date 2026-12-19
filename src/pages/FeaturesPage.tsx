@@ -29,9 +29,9 @@ export const FeaturesPage: React.FC = () => {
       subtitle: 'Open My Journeys to plan a trip, check connection safety, or view Plan B and Escape Plan.',
       accent: 'green' as const,
       items: [
-        { id: 'myJourney', to: '/my-journey', icon: RouteIcon, primary: true, tint: 'bg-[#176B52] text-white' },
-        { id: 'connectionProtection', to: '/protection', icon: ShieldCheck, tint: 'bg-[#16865D]/10 border border-[#16865D]/20 text-[#16865D]' },
-        { id: 'liveAlerts', to: '/alerts', icon: Bell, tint: 'bg-[#C62828]/10 border border-[#C62828]/20 text-[#C62828]' },
+        { id: 'myJourney', to: '/my-journey', icon: RouteIcon, primary: true, tint: 'bg-[#176B52] text-white', topBar: 'border-t-3 border-t-[#176B52]' },
+        { id: 'connectionProtection', to: '/protection', icon: ShieldCheck, tint: 'bg-[#16865D]/10 border border-[#16865D]/20 text-[#16865D]', topBar: 'border-t-3 border-t-[#16865D]' },
+        { id: 'liveAlerts', to: '/alerts', icon: Bell, tint: 'bg-[#C62828]/10 border border-[#C62828]/20 text-[#C62828]', topBar: 'border-t-3 border-t-[#C62828]' },
       ] as const,
     },
     {
@@ -39,11 +39,11 @@ export const FeaturesPage: React.FC = () => {
       subtitle: 'Verify ticket rules, check platform walk time, and share live arrival links.',
       accent: 'blue' as const,
       items: [
-        { id: 'pnrAssistant', to: '/pnr', icon: FileSearch, tint: 'bg-[#1B5698]/10 border border-[#1B5698]/20 text-[#1B5698]' },
-        { id: 'refundAssistant', to: '/refund', icon: Receipt, tint: 'bg-[#C62828]/10 border border-[#C62828]/20 text-[#C62828]' },
-        { id: 'platformWatch', to: '/platform-watch', icon: MapPin, tint: 'bg-[#1B5698]/10 border border-[#1B5698]/20 text-[#1B5698]' },
-        { id: 'coach3d', to: '/coach-3d', icon: Box, tint: 'bg-[#176B52]/10 border border-[#176B52]/20 text-[#176B52]' },
-        { id: 'pickupMode', to: '/pickup', icon: Share2, tint: 'bg-[#16865D]/10 border border-[#16865D]/20 text-[#16865D]' },
+        { id: 'pnrAssistant', to: '/pnr', icon: FileSearch, tint: 'bg-[#1B5698]/10 border border-[#1B5698]/20 text-[#1B5698]', topBar: 'border-t-3 border-t-[#1B5698]' },
+        { id: 'refundAssistant', to: '/refund', icon: Receipt, tint: 'bg-[#C62828]/10 border border-[#C62828]/20 text-[#C62828]', topBar: 'border-t-3 border-t-[#C62828]' },
+        { id: 'platformWatch', to: '/platform-watch', icon: MapPin, tint: 'bg-[#6D28D9]/10 border border-[#6D28D9]/20 text-[#5B21B6]', topBar: 'border-t-3 border-t-[#6D28D9]' },
+        { id: 'coach3d', to: '/coach-3d', icon: Box, tint: 'bg-[#D98218]/12 border border-[#D98218]/25 text-[#B45309]', topBar: 'border-t-3 border-t-[#D98218]' },
+        { id: 'pickupMode', to: '/pickup', icon: Share2, tint: 'bg-[#0F766E]/10 border border-[#0F766E]/20 text-[#0F766E]', topBar: 'border-t-3 border-t-[#0F766E]' },
       ] as const,
     },
     {
@@ -51,11 +51,11 @@ export const FeaturesPage: React.FC = () => {
       subtitle: 'Night travel tips, extra winter fog buffers, historical trends, and language settings.',
       accent: 'red' as const,
       items: [
-        { id: 'nightSafety', to: '/night-safety', icon: Moon, tint: 'bg-[#C62828]/10 border border-[#C62828]/20 text-[#C62828]' },
-        { id: 'winterBuffer', to: '/winter-buffer', icon: Snowflake, tint: 'bg-[#1B5698]/10 border border-[#1B5698]/20 text-[#1B5698]' },
-        { id: 'delayHistory', to: '/delay-history', icon: History, tint: 'bg-[#D98218]/10 border border-[#D98218]/25 text-[#B45309]' },
-        { id: 'fogReplay', to: '/fog-replay', icon: Repeat, tint: 'bg-[#C62828]/10 border border-[#C62828]/20 text-[#C62828]' },
-        { id: 'settingsHelp', to: '/settings', icon: Settings, tint: 'bg-[var(--fm-surface-subtle)] border border-[var(--fm-border)] text-[var(--fm-text)]' },
+        { id: 'nightSafety', to: '/night-safety', icon: Moon, tint: 'bg-[#C62828]/10 border border-[#C62828]/20 text-[#C62828]', topBar: 'border-t-3 border-t-[#C62828]' },
+        { id: 'winterBuffer', to: '/winter-buffer', icon: Snowflake, tint: 'bg-[#1B5698]/10 border border-[#1B5698]/20 text-[#1B5698]', topBar: 'border-t-3 border-t-[#1B5698]' },
+        { id: 'delayHistory', to: '/delay-history', icon: History, tint: 'bg-[#D98218]/10 border border-[#D98218]/25 text-[#B45309]', topBar: 'border-t-3 border-t-[#D98218]' },
+        { id: 'fogReplay', to: '/fog-replay', icon: Repeat, tint: 'bg-[#6D28D9]/10 border border-[#6D28D9]/20 text-[#5B21B6]', topBar: 'border-t-3 border-t-[#6D28D9]' },
+        { id: 'settingsHelp', to: '/settings', icon: Settings, tint: 'bg-[#176B52]/10 border border-[#176B52]/20 text-[#176B52]', topBar: 'border-t-3 border-t-[#176B52]' },
       ] as const,
     },
   ];
@@ -118,8 +118,8 @@ export const FeaturesPage: React.FC = () => {
                         navigate(item.to);
                       }
                     }}
-                    className={`group cursor-pointer flex flex-col justify-between min-h-[124px] ${
-                      isPrimary ? 'border-[#176B52]/40 bg-[#176B52]/[0.06]' : ''
+                    className={`group cursor-pointer flex flex-col justify-between min-h-[124px] ${item.topBar} ${
+                      isPrimary ? 'border-[#176B52]/40 bg-[#176B52]/[0.05]' : ''
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">

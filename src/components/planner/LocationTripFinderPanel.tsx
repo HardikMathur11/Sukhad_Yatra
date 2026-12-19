@@ -25,7 +25,7 @@ export interface LocationTripFinderPanelProps {
 }
 
 /**
- * Location-based AI route finder powered by backend Groq API.
+ * Location-based AI route finder powered by backend Amazon SageMaker AI.
  * Surfaces BOTH the Cheapest and Fastest connecting Indian Railways options side-by-side.
  */
 export const LocationTripFinderPanel: React.FC<LocationTripFinderPanelProps> = ({

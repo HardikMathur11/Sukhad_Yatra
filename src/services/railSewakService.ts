@@ -99,7 +99,7 @@ export async function checkRailSewakAvailability(): Promise<RailSewakAvailabilit
       return {
         available: false,
         reason:
-          'Server AI credentials (GROQ_API_KEY) are not configured yet. Add GROQ_API_KEY to your backend environment to enable Rail Sewak.',
+          'Server Amazon SageMaker AI credentials (SAGEMAKER_ENDPOINT_NAME or SAGEMAKER_API_KEY) are not configured yet. Configure them in your backend environment to enable Rail Sewak.',
       };
     }
     return { available: true };

@@ -87,24 +87,24 @@ export const DelayHistoryPage: React.FC = () => {
       </div>
 
       {prediction && (
-        <div className="bg-white border border-[#E3E5EA] shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="bg-[var(--fm-surface)] border border-[var(--fm-border)] border-l-4 border-l-[#6D28D9] shadow-[0_1px_4px_rgba(20,35,29,0.05)] rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#0A3A40]">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#5B21B6]">
               Amazon SageMaker AI · Fog Delay Prediction
             </p>
-            <h2 className="text-lg font-bold text-[#1E2022] mt-0.5">
+            <h2 className="text-lg font-bold text-[var(--fm-text)] mt-0.5">
               Train {prediction.train_number} at {prediction.station}: ~{prediction.predicted_delay_min} min predicted delay
             </h2>
-            <p className="text-xs text-[#757982] mt-1">
-              Model: <span className="font-mono-tabular">{prediction.model_source}</span> · Confidence: {prediction.confidence} ({prediction.samples_used} DelayHistory samples)
+            <p className="text-xs text-[var(--fm-text-secondary)] mt-1">
+              Model: <span className="font-mono-tabular font-semibold">{prediction.model_source}</span> · Confidence: {prediction.confidence} ({prediction.samples_used} DelayHistory samples)
             </p>
           </div>
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white border border-[#E3E5EA] shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-5">
-          <h2 className="text-sm font-bold text-[#1E2022] mb-4">
+        <div className="bg-[var(--fm-surface)] border border-[var(--fm-border)] border-t-4 border-t-[#16865D] shadow-[0_1px_4px_rgba(20,35,29,0.05)] rounded-xl p-5">
+          <h2 className="text-sm font-bold text-[var(--fm-text)] mb-4">
             Monthly Fog Delay vs Safe Connection Rate
           </h2>
           <div className="h-64">
@@ -122,8 +122,8 @@ export const DelayHistoryPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white border border-[#E3E5EA] shadow-[0_1px_4px_rgba(0,0,0,0.05)] rounded-xl p-5">
-          <h2 className="text-sm font-bold text-[#1E2022] mb-4">
+        <div className="bg-[var(--fm-surface)] border border-[var(--fm-border)] border-t-4 border-t-[#1B5698] shadow-[0_1px_4px_rgba(20,35,29,0.05)] rounded-xl p-5">
+          <h2 className="text-sm font-bold text-[var(--fm-text)] mb-4">
             Corridor-Wise Delay Comparison (Annual vs Fog Season)
           </h2>
           <div className="h-64">

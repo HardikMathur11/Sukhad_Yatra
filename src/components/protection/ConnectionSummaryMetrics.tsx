@@ -21,7 +21,7 @@ export interface ConnectionSummaryMetricsProps {
 }
 
 /**
- * 4 crisp, color-coded KPI blocks for the Connection Check screen.
+ * 4 crisp, color-coded KPI cards for the Connection Check screen.
  */
 export const ConnectionSummaryMetrics: React.FC<ConnectionSummaryMetricsProps> = ({
   journey,
@@ -36,10 +36,10 @@ export const ConnectionSummaryMetrics: React.FC<ConnectionSummaryMetricsProps> =
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <div
-        className="p-4 sm:p-5 rounded-xl border border-[var(--fm-border)] border-t-3 bg-[var(--fm-surface-subtle)] space-y-1.5"
+        className="p-5 rounded-xl bg-[var(--fm-surface)] border border-[var(--fm-border)] border-t-4 shadow-[0_1px_3px_rgba(20,35,29,0.04)] space-y-1.5"
         style={{ borderTopColor: statusColor || meta.color }}
       >
-        <p className="text-xs font-medium text-[var(--fm-text-secondary)]">
+        <p className="text-xs font-semibold text-[var(--fm-text-secondary)]">
           {t.protection.availableSlack}
         </p>
         <p
@@ -57,11 +57,11 @@ export const ConnectionSummaryMetrics: React.FC<ConnectionSummaryMetricsProps> =
             ? '*From old update (not live)'
             : evaluation.isDataMissingOrUnavailable
               ? 'Live timing missing'
-              : `Must arrive by ${evaluation.decisionDeadline}`}
+              : `Cutoff arrival ${evaluation.decisionDeadline}`}
         </p>
       </div>
 
-      <div className="p-4 sm:p-5 rounded-xl border border-[var(--fm-border)] border-t-3 border-t-[#C62828] bg-[#C62828]/[0.03] space-y-1.5">
+      <div className="p-5 rounded-xl bg-[var(--fm-surface)] border border-[var(--fm-border)] border-t-4 border-t-[#C62828] shadow-[0_1px_3px_rgba(20,35,29,0.04)] space-y-1.5">
         <p className="text-xs font-semibold text-[#C62828]">
           {t.protection.trainAExpectedArrival}
         </p>
@@ -69,11 +69,12 @@ export const ConnectionSummaryMetrics: React.FC<ConnectionSummaryMetricsProps> =
           {evaluation.predictedArrivalA}
         </p>
         <p className="text-xs text-[var(--fm-text-secondary)] font-mono-tabular">
-          Scheduled {journey.trainA.scheduledTime} ({delayAText})
+          Sched {journey.trainA.scheduledTime} ·{' '}
+          <span className="font-semibold text-[#C62828]">{delayAText}</span>
         </p>
       </div>
 
-      <div className="p-4 sm:p-5 rounded-xl border border-[var(--fm-border)] border-t-3 border-t-[#1B5698] bg-[#1B5698]/[0.03] space-y-1.5">
+      <div className="p-5 rounded-xl bg-[var(--fm-surface)] border border-[var(--fm-border)] border-t-4 border-t-[#1B5698] shadow-[0_1px_3px_rgba(20,35,29,0.04)] space-y-1.5">
         <p className="text-xs font-semibold text-[#1B5698]">
           {t.protection.trainBExpectedDeparture}
         </p>
@@ -81,17 +82,18 @@ export const ConnectionSummaryMetrics: React.FC<ConnectionSummaryMetricsProps> =
           {evaluation.expectedDepartureB}
         </p>
         <p className="text-xs text-[var(--fm-text-secondary)] font-mono-tabular">
-          Scheduled {journey.trainB.scheduledTime} ({delayBText})
+          Sched {journey.trainB.scheduledTime} ·{' '}
+          <span className="font-semibold text-[#1B5698]">{delayBText}</span>
         </p>
       </div>
 
-      <div className="p-4 sm:p-5 rounded-xl border border-[var(--fm-border)] border-t-3 border-t-[#176B52] bg-[#176B52]/[0.03] space-y-1.5">
-        <p className="text-xs font-semibold text-[#176B52]">Time needed to switch</p>
+      <div className="p-5 rounded-xl bg-[var(--fm-surface)] border border-[var(--fm-border)] border-t-4 border-t-[#6D28D9] shadow-[0_1px_3px_rgba(20,35,29,0.04)] space-y-1.5">
+        <p className="text-xs font-semibold text-[#5B21B6]">Time Needed to Switch</p>
         <p className="text-2xl sm:text-3xl font-extrabold font-mono-tabular text-[var(--fm-text)]">
           {evaluation.requiredTransferTotalMinutes}m
         </p>
         <p className="text-xs text-[var(--fm-text-secondary)]">
-          {PROFILE_LABELS[journey.transferProfile]} · Updated {evaluation.dataAgeLabel}
+          {PROFILE_LABELS[journey.transferProfile]} · {evaluation.dataAgeLabel}
         </p>
       </div>
     </div>

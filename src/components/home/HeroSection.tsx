@@ -21,10 +21,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 }) => {
   return (
     <section className="rounded-2xl bg-[var(--fm-surface)] border border-[var(--fm-border)] shadow-sm overflow-hidden">
-      {/* Subtle 3-color Indian Railways Top Rail */}
+      {/* Balanced 4-Color Indian Railways Top Accent Bar */}
       <div className="h-1.5 w-full flex" aria-hidden="true">
         <span className="flex-1 bg-[#176B52]" />
         <span className="flex-1 bg-[#1B5698]" />
+        <span className="flex-1 bg-[#D98218]" />
         <span className="flex-1 bg-[#C62828]" />
       </div>
 
@@ -32,11 +33,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         {/* Left: Primary Value Proposition & Highlights */}
         <div className="lg:col-span-6 p-6 sm:p-10 lg:p-14 flex flex-col justify-between gap-8">
           <div className="space-y-6">
-            <div className="inline-flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#176B52]" />
-              <span className="h-2.5 w-2.5 rounded-full bg-[#1B5698]" />
-              <span className="h-2.5 w-2.5 rounded-full bg-[#C62828]" />
-              <span className="text-xs font-bold uppercase tracking-[0.14em] text-[#176B52] ml-1">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#176B52]/[0.08] border border-[#176B52]/20">
+              <span className="h-2 w-2 rounded-full bg-[#176B52]" />
+              <span className="h-2 w-2 rounded-full bg-[#1B5698]" />
+              <span className="h-2 w-2 rounded-full bg-[#D98218]" />
+              <span className="h-2 w-2 rounded-full bg-[#C62828]" />
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#104C3B] ml-1">
                 Sukhad Yatra
               </span>
             </div>
