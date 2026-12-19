@@ -18,7 +18,7 @@ export const EmptyConnectionState: React.FC<EmptyConnectionStateProps> = ({
   const { t } = useTranslation();
 
   return (
-    <Card padding="lg" className="text-center max-w-xl mx-auto">
+    <Card padding="lg" className="text-center max-w-3xl mx-auto py-10 px-6 sm:px-10">
       <div className="w-12 h-12 rounded-xl bg-[#176B52]/10 border border-[#176B52]/20 text-[#176B52] flex items-center justify-center mx-auto mb-4">
         <ShieldCheck className="w-6 h-6" />
       </div>

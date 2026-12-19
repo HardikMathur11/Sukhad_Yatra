@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -8,6 +8,9 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Compass,
+  Edit3,
+  FileSearch,
   Loader2,
   Mail,
   MapPin,
@@ -16,11 +19,18 @@ import {
 } from 'lucide-react';
 import { Badge, Button, Card } from '../components/ui';
 import {
+  LocationTripFinderPanel,
+} from '../components/planner/LocationTripFinderPanel';
+import {
+  PnrAutofillPanel,
+  PnrAutofillPayload,
+} from '../components/planner/PnrAutofillPanel';
+import {
   INDIAN_STATION_SUGGESTIONS,
   MOCK_TRAIN_SCHEDULES,
 } from '../data/railwayReference';
 import { useTranslation } from '../hooks/useTranslation';
-import { fogApiClient } from '../services/fogApiClient';
+import { fogApiClient, LocationTripOptionPayload } from '../services/fogApiClient';
 import { useFogModeStore } from '../store/useFogModeStore';
 import {
   ConnectionJourney,
@@ -77,6 +87,12 @@ export const AddConnectionPage: React.FC = () => {
   const initialTrainA = splitLegacyTrainLabel(existing?.trainA);
   const initialTrainB = splitLegacyTrainLabel(existing?.trainB);
 
+  const [pnrAValue, setPnrAValue] = useState(existing?.pnrA ?? '');
+  const [pnrBValue, setPnrBValue] = useState(existing?.pnrB ?? '');
+  const manualFormRef = useRef<HTMLDivElement>(null);
+  const [entryMode, setEntryMode] = useState<'pnr' | 'manual' | 'location'>(
+    existing || prefillA ? 'manual' : 'pnr'
+  );
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -118,44 +134,6 @@ export const AddConnectionPage: React.FC = () => {
   const [fetchMsgA, setFetchMsgA] = useState('');
   const [fetchingB, setFetchingB] = useState(false);
   const [fetchMsgB, setFetchMsgB] = useState('');
-  const [entryMode, setEntryMode] = useState<'TRAIN' | 'PNR'>('TRAIN');
-  const [lookupPnrA, setLookupPnrA] = useState('');
-  const [lookupPnrB, setLookupPnrB] = useState('');
-  const [fetchingPnr, setFetchingPnr] = useState(false);
-  const [fetchPnrMsg, setFetchPnrMsg] = useState('');
-
-  const handleFetchByPnr = async () => {
-    const a = lookupPnrA.trim();
-    const b = lookupPnrB.trim();
-    if (!/^\d{10}$/.test(a)) {
-      setFetchPnrMsg('Enter a valid 10-digit PNR for Train A.');
-      return;
-    }
-    setFetchingPnr(true);
-    setFetchPnrMsg('');
-    try {
-      const res = await fogApiClient.lookupPnr(a, /^\d{10}$/.test(b) ? b : undefined);
-      if (res?.legA) {
-        if (res.legA.trainNumber) setTrainANumber(res.legA.trainNumber);
-        if (res.legA.from) setFromStationA(res.legA.from);
-        if (res.legA.to) setConnectingStation(res.legA.to);
-        if (res.legA.date) setJourneyDate(res.legA.date);
-      }
-      if (res?.legB) {
-        if (res.legB.trainNumber) setTrainBNumber(res.legB.trainNumber);
-        if (res.legB.from) setConnectingStationB(res.legB.from);
-        if (res.legB.to) setFinalDestination(res.legB.to);
-        if (res.legB.date) setTrainBDate(res.legB.date);
-      }
-      setFetchPnrMsg(
-        `Autofilled (${res?.source || 'API'}) · Ticket: ${res?.ticket_type || 'SEPARATE'}${res?.waitlist_warning ? ' · Waitlist warning' : ''}`
-      );
-    } catch {
-      setFetchPnrMsg('Could not fetch PNR details (check backend API).');
-    } finally {
-      setFetchingPnr(false);
-    }
-  };
 
   const handleFetchTrainA = async () => {
     const num = trainANumber.trim();
@@ -222,10 +200,19 @@ export const AddConnectionPage: React.FC = () => {
       .then((info) => {
         if (cancelled || !info) return;
         if (info.name) setTrainAName(info.name);
-        if (info.fromName || info.fromCode) setFromStationA(info.fromName || info.fromCode);
-        if (info.toName || info.toCode) setConnectingStation(info.toName || info.toCode);
+        if (info.fromName || info.fromCode) {
+          setFromStationA(
+            info.fromName && info.fromCode ? `${info.fromName} (${info.fromCode})` : info.fromName || info.fromCode
+          );
+        }
+        if (info.toName || info.toCode) {
+          setConnectingStation(
+            info.toName && info.toCode ? `${info.toName} (${info.toCode})` : info.toName || info.toCode
+          );
+        }
         if (info.arrivalTime) setScheduledArrivalA(info.arrivalTime);
         if (info.arrivalPlatform) setPlatformA(`Platform ${info.arrivalPlatform}`);
+        setFetchMsgA('Train details filled automatically');
       })
       .catch(() => {});
     return () => {
@@ -242,10 +229,19 @@ export const AddConnectionPage: React.FC = () => {
       .then((info) => {
         if (cancelled || !info) return;
         if (info.name) setTrainBName(info.name);
-        if (info.fromName || info.fromCode) setConnectingStationB(info.fromName || info.fromCode);
-        if (info.toName || info.toCode) setFinalDestination(info.toName || info.toCode);
+        if (info.fromName || info.fromCode) {
+          setConnectingStationB(
+            info.fromName && info.fromCode ? `${info.fromName} (${info.fromCode})` : info.fromName || info.fromCode
+          );
+        }
+        if (info.toName || info.toCode) {
+          setFinalDestination(
+            info.toName && info.toCode ? `${info.toName} (${info.toCode})` : info.toName || info.toCode
+          );
+        }
         if (info.departureTime) setScheduledDepartureB(info.departureTime);
         if (info.departurePlatform) setPlatformB(`Platform ${info.departurePlatform}`);
+        setFetchMsgB('Train details filled automatically');
       })
       .catch(() => {});
     return () => {
@@ -437,6 +433,8 @@ export const AddConnectionPage: React.FC = () => {
     emailAlerts,
     emailAddress: emailAddress.trim(),
     ticketRelationship,
+    pnrA: pnrAValue.trim() || undefined,
+    pnrB: pnrBValue.trim() || undefined,
     dataSource:
       (Number(delayA) || 0) > 0 || (Number(delayB) || 0) > 0 ? 'USER_REPORTED' : 'SCHEDULED',
     dataUnavailable: false,
@@ -553,7 +551,7 @@ export const AddConnectionPage: React.FC = () => {
     }`;
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 fm-animate-page">
+    <div className="space-y-6 fm-animate-page">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <Badge tone="primary">Journey Planner</Badge>
@@ -563,6 +561,102 @@ export const AddConnectionPage: React.FC = () => {
           <p className="text-sm text-[var(--fm-text-secondary)] mt-1">{t.supportingMessage}</p>
         </div>
       </div>
+
+      {/* 3-Option Entry Mode Switcher: 1. PNR Auto-Fill | 2. Manual Entry | 3. Find by Location */}
+      {!existing && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          <button
+            type="button"
+            onClick={() => setEntryMode('pnr')}
+            className={`p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-3 ${
+              entryMode === 'pnr'
+                ? 'border-[#176B52] bg-[#176B52]/[0.06] ring-1 ring-[#176B52]/25'
+                : 'border-[var(--fm-border)] bg-[var(--fm-surface)] hover:border-[#176B52]/40'
+            }`}
+          >
+            <div
+              className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                entryMode === 'pnr'
+                  ? 'bg-[#176B52] text-white'
+                  : 'bg-[#176B52]/10 text-[#176B52]'
+              }`}
+            >
+              <FileSearch className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm font-bold text-[var(--fm-text)]">
+                1. PNR + Manual Form
+              </p>
+              <p className="text-[11px] text-[var(--fm-text-secondary)] mt-0.5 leading-snug">
+                Auto-fill from PNR or type/edit manually right below
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setEntryMode('manual')}
+            className={`p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-3 ${
+              entryMode === 'manual'
+                ? 'border-[#C62828] bg-[#C62828]/[0.05] ring-1 ring-[#C62828]/25'
+                : 'border-[var(--fm-border)] bg-[var(--fm-surface)] hover:border-[#C62828]/40'
+            }`}
+          >
+            <div
+              className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                entryMode === 'manual'
+                  ? 'bg-[#C62828] text-white'
+                  : 'bg-[#C62828]/10 text-[#C62828]'
+              }`}
+            >
+              <Edit3 className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm font-bold text-[var(--fm-text)]">
+                2. Enter Manually
+              </p>
+              <p className="text-[11px] text-[var(--fm-text-secondary)] mt-0.5 leading-snug">
+                Type train numbers, stations &amp; times yourself
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setEntryMode('location')}
+            className={`p-4 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-3 ${
+              entryMode === 'location'
+                ? 'border-[#1B5698] bg-[#1B5698]/[0.06] ring-1 ring-[#1B5698]/25'
+                : 'border-[var(--fm-border)] bg-[var(--fm-surface)] hover:border-[#1B5698]/40'
+            }`}
+          >
+            <div
+              className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                entryMode === 'location'
+                  ? 'bg-[#1B5698] text-white'
+                  : 'bg-[#1B5698]/10 text-[#1B5698]'
+              }`}
+            >
+              <Compass className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm font-bold text-[var(--fm-text)]">
+                3. Search by Route
+              </p>
+              <p className="text-[11px] text-[var(--fm-text-secondary)] mt-0.5 leading-snug">
+                Find cheapest &amp; fastest trains between two cities
+              </p>
+            </div>
+          </button>
+        </div>
+      )}
+
+      {/* Always-available Station Datalist for Location & Manual inputs */}
+      <datalist id="indian-stations-datalist">
+        {INDIAN_STATION_SUGGESTIONS.map((s) => (
+          <option key={s} value={s} />
+        ))}
+      </datalist>
 
       {/* Live Visual Journey Timeline */}
       <Card padding="sm" className="bg-[var(--fm-surface-subtle)]">
@@ -611,8 +705,81 @@ export const AddConnectionPage: React.FC = () => {
         </div>
       </Card>
 
-      {/* 5-Step Progress Indicator */}
-      <Card padding="sm">
+      {entryMode === 'pnr' && (
+        <PnrAutofillPanel
+          onApplyAutofill={(payload: PnrAutofillPayload) => {
+            if (payload.pnrA !== undefined) setPnrAValue(payload.pnrA);
+            if (payload.pnrB !== undefined) setPnrBValue(payload.pnrB);
+            if (payload.journeyDate) {
+              setJourneyDate(payload.journeyDate);
+              setTrainBDate(payload.journeyDate);
+            }
+            if (payload.ticketRelationship) {
+              setTicketRelationship(payload.ticketRelationship);
+            }
+            if (payload.trainA) {
+              setTrainANumber(payload.trainA.trainNumber);
+              setTrainAName(payload.trainA.trainName);
+              setFromStationA(payload.trainA.fromStation);
+              setConnectingStation(payload.trainA.toStation);
+              setConnectingStationB(payload.trainA.toStation);
+              setScheduledArrivalA(payload.trainA.scheduledArrival);
+              setPlatformA(payload.trainA.platform);
+            }
+            if (payload.trainB) {
+              setTrainBNumber(payload.trainB.trainNumber);
+              setTrainBName(payload.trainB.trainName);
+              setConnectingStationB(payload.trainB.fromStation);
+              setFinalDestination(payload.trainB.toStation);
+              setScheduledDepartureB(payload.trainB.scheduledDeparture);
+              setPlatformB(payload.trainB.platform);
+            }
+            setError('');
+            setFieldErrors({});
+          }}
+          onSwitchToManual={() => {
+            setStep(1);
+            manualFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }}
+          onJumpToReview={() => {
+            setStep(5);
+            manualFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }}
+        />
+      )}
+
+      {entryMode === 'location' && (
+        <LocationTripFinderPanel
+          defaultDate={journeyDate}
+          onSelectOption={(opt: LocationTripOptionPayload, selectedDate: string) => {
+            setJourneyDate(selectedDate);
+            setTrainBDate(selectedDate);
+            setTrainANumber(opt.trainA.trainNumber);
+            setTrainAName(opt.trainA.trainName);
+            setFromStationA(opt.trainA.fromStation);
+            setConnectingStation(opt.connectingStation);
+            setConnectingStationB(opt.connectingStation);
+            setScheduledArrivalA(opt.trainA.scheduledArrival);
+            setPlatformA(opt.trainA.platform);
+
+            setTrainBNumber(opt.trainB.trainNumber);
+            setTrainBName(opt.trainB.trainName);
+            setFinalDestination(opt.trainB.toStation);
+            setScheduledDepartureB(opt.trainB.scheduledDeparture);
+            setPlatformB(opt.trainB.platform);
+            setError('');
+            setFieldErrors({});
+            setStep(1);
+            setEntryMode('manual');
+          }}
+          onSwitchToManual={() => setEntryMode('manual')}
+        />
+      )}
+
+      {(entryMode === 'pnr' || entryMode === 'manual') && (
+        <div ref={manualFormRef} className="space-y-6">
+          {/* 5-Step Progress Indicator */}
+          <Card padding="sm">
         <div className="grid grid-cols-5 gap-2">
           {stepLabels.map((label, index) => {
             const stepNum = (index + 1) as 1 | 2 | 3 | 4 | 5;
@@ -665,11 +832,7 @@ export const AddConnectionPage: React.FC = () => {
         </p>
       </Card>
 
-      <datalist id="indian-stations-datalist">
-        {INDIAN_STATION_SUGGESTIONS.map((s) => (
-          <option key={s} value={s} />
-        ))}
-      </datalist>
+      {/* Mock Number Datalists */}
 
       <datalist id="mock-train-a-numbers">
         {mockTrainAList.map((tr) => (
@@ -700,75 +863,13 @@ export const AddConnectionPage: React.FC = () => {
         {step === 1 && (
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <h2 className="text-lg font-bold text-[var(--fm-text)] uppercase tracking-wide text-sm">
+              <h2 className="text-base font-bold text-[var(--fm-text)]">
                 First Train
               </h2>
-              <div className="inline-flex rounded-lg border border-[var(--fm-border)] bg-[var(--fm-surface-subtle)] p-0.5 self-start sm:self-auto">
-                <button
-                  type="button"
-                  onClick={() => setEntryMode('TRAIN')}
-                  className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                    entryMode === 'TRAIN'
-                      ? 'bg-[#176B52] text-white'
-                      : 'text-[var(--fm-text-secondary)] hover:text-[var(--fm-text)]'
-                  }`}
-                >
-                  Train Number
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEntryMode('PNR')}
-                  className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                    entryMode === 'PNR'
-                      ? 'bg-[#176B52] text-white'
-                      : 'text-[var(--fm-text-secondary)] hover:text-[var(--fm-text)]'
-                  }`}
-                >
-                  PNR Details
-                </button>
-              </div>
+              <span className="text-xs font-medium text-[var(--fm-text-secondary)]">
+                Enter train number to auto-fetch or pick a sample below
+              </span>
             </div>
-
-            {entryMode === 'PNR' && (
-              <div className="p-3.5 rounded-xl bg-[var(--fm-surface-subtle)] border border-[var(--fm-border)] space-y-3">
-                <p className="text-[11px] font-semibold text-[var(--fm-text-secondary)]">
-                  Auto-fill trip details from 10-digit PNR (no passenger names stored)
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={10}
-                    value={lookupPnrA}
-                    onChange={(e) => setLookupPnrA(e.target.value.replace(/\D/g, ''))}
-                    placeholder="Train A PNR (10 digits)"
-                    className="w-full px-3 py-2 text-xs font-mono-tabular border border-[var(--fm-border)] rounded-lg bg-[var(--fm-surface)] text-[var(--fm-text)] focus:outline-none focus:border-[#176B52]"
-                  />
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={10}
-                    value={lookupPnrB}
-                    onChange={(e) => setLookupPnrB(e.target.value.replace(/\D/g, ''))}
-                    placeholder="Train B PNR (optional)"
-                    className="w-full px-3 py-2 text-xs font-mono-tabular border border-[var(--fm-border)] rounded-lg bg-[var(--fm-surface)] text-[var(--fm-text)] focus:outline-none focus:border-[#176B52]"
-                  />
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={handleFetchByPnr}
-                    disabled={fetchingPnr || !lookupPnrA.trim()}
-                    className="px-3.5 py-2 rounded-lg bg-[#176B52] text-white text-xs font-semibold hover:bg-[#104C3B] disabled:opacity-50 cursor-pointer"
-                  >
-                    {fetchingPnr ? 'Fetching PNR...' : 'Fetch PNR Details'}
-                  </button>
-                  {fetchPnrMsg && (
-                    <span className="text-[11px] font-medium text-[#176B52]">{fetchPnrMsg}</span>
-                  )}
-                </div>
-              </div>
-            )}
 
             <div className="p-3.5 rounded-xl bg-[var(--fm-surface-subtle)] border border-[var(--fm-border)] space-y-2">
               <p className="text-[11px] font-semibold text-[var(--fm-text-secondary)]">
@@ -1573,6 +1674,8 @@ export const AddConnectionPage: React.FC = () => {
           )}
         </div>
       </Card>
+        </div>
+      )}
     </div>
   );
 };

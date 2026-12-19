@@ -13,6 +13,7 @@ import { handler as predictDelay } from './lambdas/predictDelay';
 import { handler as getTrainInfo } from './lambdas/getTrainInfo';
 import { handler as searchTrains } from './lambdas/searchTrains';
 import { handler as railSewak, isRailSewakConfigured } from './lambdas/railSewak';
+import { handler as tripFinder } from './lambdas/tripFinder';
 import {
   deleteTripHandler,
   getAlertsHandler,
@@ -75,6 +76,7 @@ app.get('/trains/between/:from/:to', adaptLambda(searchTrains));
 app.get('/trains/:trainNumber', adaptLambda(getTrainInfo));
 app.post('/pnr', adaptLambda(pnrLookup));
 app.post('/ai/rail-sewak', adaptLambda(railSewak));
+app.post('/ai/find-trips', adaptLambda(tripFinder));
 app.get('/share/:token', adaptLambda(shareView));
 app.get('/alerts', adaptLambda(getAlertsHandler));
 app.post('/alerts/:id/read', adaptLambda(markAlertReadHandler));

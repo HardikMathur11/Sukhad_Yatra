@@ -1,12 +1,12 @@
 import React from 'react';
 import {
   ArrowRight,
-  Compass,
+  Box,
   FileSearch,
+  Receipt,
   Route as RouteIcon,
   Share2,
   ShieldCheck,
-  Train,
 } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 
@@ -16,13 +16,6 @@ export interface SmartToolsGridProps {
 
 const CORE_TOOLS = [
   {
-    id: 'connectionProtection',
-    to: '/protection',
-    icon: ShieldCheck,
-    topBorder: 'border-t-[#16865D]',
-    iconClass: 'bg-[#16865D]/10 border-[#16865D]/25 text-[#16865D]',
-  },
-  {
     id: 'myJourney',
     to: '/my-journey',
     icon: RouteIcon,
@@ -30,18 +23,11 @@ const CORE_TOOLS = [
     iconClass: 'bg-[#1B5698]/10 border-[#1B5698]/25 text-[#1B5698]',
   },
   {
-    id: 'planB',
-    to: '/plan-b',
-    icon: Train,
-    topBorder: 'border-t-[#C62828]',
-    iconClass: 'bg-[#C62828]/10 border-[#C62828]/25 text-[#C62828]',
-  },
-  {
-    id: 'escapePlan',
-    to: '/escape-plan',
-    icon: Compass,
-    topBorder: 'border-t-[#D98218]',
-    iconClass: 'bg-[#D98218]/12 border-[#D98218]/30 text-[#B45309]',
+    id: 'connectionProtection',
+    to: '/protection',
+    icon: ShieldCheck,
+    topBorder: 'border-t-[#16865D]',
+    iconClass: 'bg-[#16865D]/10 border-[#16865D]/25 text-[#16865D]',
   },
   {
     id: 'pnrAssistant',
@@ -49,6 +35,20 @@ const CORE_TOOLS = [
     icon: FileSearch,
     topBorder: 'border-t-[#1B5698]',
     iconClass: 'bg-[#1B5698]/10 border-[#1B5698]/25 text-[#1B5698]',
+  },
+  {
+    id: 'refundAssistant',
+    to: '/refund',
+    icon: Receipt,
+    topBorder: 'border-t-[#C62828]',
+    iconClass: 'bg-[#C62828]/10 border-[#C62828]/25 text-[#C62828]',
+  },
+  {
+    id: 'coach3d',
+    to: '/coach-3d',
+    icon: Box,
+    topBorder: 'border-t-[#D98218]',
+    iconClass: 'bg-[#D98218]/12 border-[#D98218]/30 text-[#B45309]',
   },
   {
     id: 'pickupMode',
@@ -60,7 +60,8 @@ const CORE_TOOLS = [
 ] as const;
 
 /**
- * Airy, color-accented 6-card grid for the homepage's most-used passenger tools.
+ * Airy, color-accented 6-card grid for standalone top-level passenger utilities.
+ * Trip-specific recovery tools (Plan B & Escape Plan) and Add Journey live inside My Journeys.
  */
 export const SmartToolsGrid: React.FC<SmartToolsGridProps> = ({ onNavigate }) => {
   const { t } = useTranslation();
@@ -71,7 +72,7 @@ export const SmartToolsGrid: React.FC<SmartToolsGridProps> = ({ onNavigate }) =>
         <div>
           <h2 className="text-xl font-bold text-[var(--fm-text)]">Popular Travel Tools</h2>
           <p className="text-xs sm:text-sm text-[var(--fm-text-secondary)] mt-1">
-            Tap any tool to check train status, find backups, or share arrival updates.
+            Open My Journeys to manage your trips, Plan B, and Escape Plan, or jump into a tool below.
           </p>
         </div>
         <button
@@ -79,7 +80,7 @@ export const SmartToolsGrid: React.FC<SmartToolsGridProps> = ({ onNavigate }) =>
           onClick={() => onNavigate('/features')}
           className="inline-flex items-center gap-1 text-xs font-semibold text-[#1B5698] hover:underline cursor-pointer shrink-0"
         >
-          <span>See all 16 tools</span>
+          <span>See all 13 tools</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>

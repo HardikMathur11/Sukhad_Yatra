@@ -59,7 +59,7 @@ export const FindTrainsPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="space-y-6 fm-animate-page">
       <div>
         <h1 className="text-2xl font-bold text-[var(--fm-text)]">Find Trains</h1>
         <p className="text-sm text-[var(--fm-text-secondary)] mt-1">

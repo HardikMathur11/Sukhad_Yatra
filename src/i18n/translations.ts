@@ -199,7 +199,7 @@ const EN_DICT: TranslationDict = {
   },
   features: {
     addConnection: { title: 'Plan Journey', desc: 'Add your 2 trains & transfer time' },
-    myJourney: { title: 'My Journeys', desc: 'See all your saved train trips' },
+    myJourney: { title: 'My Journeys', desc: 'Manage trips, add connections, Plan B & Escape Plan' },
     connectionProtection: { title: 'Connection Check', desc: 'Check if you will catch your next train' },
     planB: { title: 'Plan B', desc: 'Next trains & buses if your train is late' },
     escapePlan: { title: 'Escape Plan', desc: 'Bus, metro & cab options if missed' },
@@ -235,12 +235,12 @@ const EN_DICT: TranslationDict = {
   },
   promise: {
     heading: 'How Sukhad Yatra Protects Your Connection',
-    sub: 'A simple four-step protection workflow built for Indian connecting rail journeys.',
+    sub: 'Four simple steps built for connecting train journeys in India.',
     steps: [
-      { title: '1. MONITOR', desc: 'Continuously monitor both train journeys using available data.' },
-      { title: '2. PREDICT', desc: 'Estimate arrival and departure changes and calculate connection risk.' },
-      { title: '3. ALERT', desc: 'Notify passengers early when a connection becomes risky.' },
-      { title: '4. RECOVER', desc: 'Suggest alternative trains, buses, cabs and other options.' },
+      { title: '1. Watch Both Trains', desc: 'Track your first and second train together using live and scheduled timings.' },
+      { title: '2. Check Buffer Time', desc: 'See clearly if you have enough walking and safety time to catch your next train.' },
+      { title: '3. Get Early Warnings', desc: 'Receive timely alerts in English or Hindi whenever a delay puts your transfer at risk.' },
+      { title: '4. Switch to Backup', desc: 'View next available trains, buses, or cabs before you even reach the junction.' },
     ],
   },
   wizard: {
@@ -298,7 +298,7 @@ const EN_DICT: TranslationDict = {
       'Sukhad Yatra checks risk using your timings and available train schedules. Indian Railways only covers missed-connection refunds under linked-PNR rules.',
   },
   planB: {
-    title: 'Plan B — Alternative Journeys',
+    title: 'Plan B: Next Available Trains',
     subtitle: 'Next suitable onward trains operating on your travel date after your predicted arrival + transfer time.',
     fastest: 'Fastest',
     earliest: 'Earliest departure',
@@ -321,7 +321,7 @@ const EN_DICT: TranslationDict = {
   },
   empty: {
     title: 'No connecting journey added yet',
-    subtitle: 'Add your first Train A and Train B connection to activate risk monitoring, Plan B discovery, and early alerts.',
+    subtitle: 'Add your two connecting trains to check transfer safety, get early alerts, and view Plan B options.',
     cta: 'Add Connection',
   },
   common: {
@@ -968,7 +968,7 @@ export function formatBilingualExplanation(
   }
   return {
     headline: 'Connection Status Uncertain',
-    detail: `Live train telemetry is unavailable or stale (${ageLabel}). Last known timings are not treated as live.`,
+    detail: `Live train status is unavailable or older than 15 minutes (${ageLabel}). Older timings are shown for reference only.`,
     nextAction: 'Verify official railway announcement at the junction before deciding.',
   };
 }

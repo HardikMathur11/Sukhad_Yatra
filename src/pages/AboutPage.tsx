@@ -50,17 +50,14 @@ export const AboutPage: React.FC = () => {
   ];
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8 fm-animate-page">
+    <div className="space-y-10 fm-animate-page">
       <Card padding="lg" className="space-y-4">
         <Badge tone="primary">About Sukhad Yatra</Badge>
         <h1 className="text-2xl sm:text-3xl font-bold text-[var(--fm-text)]">
           Smarter Journeys. Safer Connections.
         </h1>
-        <p className="text-sm sm:text-base text-[var(--fm-text-secondary)] leading-relaxed max-w-3xl">
-          Sukhad Yatra is built for Indian Railways passengers who travel on multi-leg connecting
-          trains—especially across winter fog corridors when upstream delays cascade across junctions.
-          Instead of checking two trains separately, Sukhad Yatra tracks both legs together against
-          your personal transfer pace.
+        <p className="text-sm sm:text-base text-[var(--fm-text-secondary)] leading-relaxed">
+          Sukhad Yatra is built for Indian Railways passengers travelling on connecting trains, especially during winter fog when a delay on the first train can affect the next one. Instead of checking two trains separately, Sukhad Yatra watches both trains together around your walking pace.
         </p>
         <div className="flex flex-wrap gap-3 pt-1">
           <Button onClick={() => navigate('/add-connection')} rightIcon={<ArrowRight className="w-4 h-4" />}>
@@ -90,7 +87,7 @@ export const AboutPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {states.map((st) => {
             const Icon = st.Icon;
             return (

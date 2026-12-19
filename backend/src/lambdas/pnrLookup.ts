@@ -1,7 +1,7 @@
 import { fetchRailRadarJson, getRailRadarKeys } from '../shared/railRadarAdapter';
 import { ApiGatewayEvent, jsonResponse, parseBody } from './httpHelpers';
 
-const MOCK_PNR_TABLE: Record<string, any> = {
+const SAMPLE_PNR_TABLE: Record<string, any> = {
   '2451890123': {
     trainNumber: '12002',
     from: 'AGC',
@@ -61,48 +61,43 @@ export async function handler(event: ApiGatewayEvent) {
   }
 
   const liveA = await fetchPnrFromRailRadar(pnrA);
-  const recA =
-    liveA ||
-    MOCK_PNR_TABLE[pnrA] || {
-      trainNumber: '12002',
-      from: 'AGC',
-      to: 'NDLS',
-      date: new Date().toISOString().slice(0, 10),
-      class: '3A',
-      coach: 'B2',
-      status: 'CNF',
-      linkedGroup: null,
-    };
+  const sampleA = SAMPLE_PNR_TABLE[pnrA] || null;
+  const recA = liveA || sampleA;
 
+  let liveB: any = null;
+  let sampleB: any = null;
   let recB: any = null;
   if (pnrB) {
-    const liveB = await fetchPnrFromRailRadar(pnrB);
-    recB =
-      liveB ||
-      MOCK_PNR_TABLE[pnrB] || {
-        trainNumber: '12011',
-        from: 'NDLS',
-        to: 'CDG',
-        date: recA.date,
-        class: 'CC',
-        coach: 'C1',
-        status: 'WL/12',
-        linkedGroup: null,
-      };
+    liveB = await fetchPnrFromRailRadar(pnrB);
+    sampleB = SAMPLE_PNR_TABLE[pnrB] || null;
+    recB = liveB || sampleB;
   }
 
   const isLinked = Boolean(
-    recA.linkedGroup && recB?.linkedGroup && recA.linkedGroup === recB.linkedGroup
+    recA?.linkedGroup && recB?.linkedGroup && recA.linkedGroup === recB.linkedGroup
   );
-  const hasWaitlist =
-    String(recA.status).startsWith('WL') || Boolean(recB && String(recB.status).startsWith('WL'));
+  const hasWaitlist = Boolean(
+    (recA && String(recA.status).startsWith('WL')) ||
+      (recB && String(recB.status).startsWith('WL'))
+  );
+
+  const source = liveA || liveB
+    ? 'RAILRADAR_LIVE'
+    : sampleA || sampleB
+      ? 'SAMPLE_PNR_TABLE'
+      : 'UNAVAILABLE';
 
   return jsonResponse(200, {
-    source: liveA ? 'RAILRADAR_LIVE' : 'MOCK_PNR_TABLE',
+    found: Boolean(recA || recB),
+    source,
     ticket_type: isLinked ? 'LINKED' : 'SEPARATE',
     refund_protected: isLinked && !hasWaitlist,
     waitlist_warning: hasWaitlist,
     legA: recA,
     legB: recB,
+    message:
+      recA || recB
+        ? undefined
+        : 'Live details for this PNR were not found right now. Please enter your train details manually below.',
   });
 }

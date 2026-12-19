@@ -83,7 +83,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
       {/* Clean Groww-inspired Top Navigation Bar */}
       <header className="sticky top-0 z-30 h-16 bg-[var(--fm-surface)]/95 backdrop-blur-md border-b border-[var(--fm-border)]">
-        <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
+        <div className="max-w-[1400px] mx-auto h-full px-4 sm:px-6 lg:px-10 flex items-center justify-between gap-4">
           <Link
             to="/"
             className="shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#176B52] rounded-xl"
@@ -160,7 +160,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
       {/* Main Content */}
       <main className="flex-1 pb-24 md:pb-16">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-10">
           {!isHome && (
             <div className="mb-6">
               <button
@@ -186,7 +186,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
       {/* Subtle Footer on Desktop */}
       <footer className="hidden md:block border-t border-[var(--fm-border)] bg-[var(--fm-surface)] py-5">
-        <div className="max-w-6xl mx-auto px-6 flex items-center justify-between gap-4 text-xs text-[var(--fm-text-secondary)]">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10 flex items-center justify-between gap-4 text-xs text-[var(--fm-text-secondary)]">
           <div className="flex items-center gap-3">
             <span className="font-semibold text-[var(--fm-text)]">Sukhad Yatra</span>
             <span>·</span>

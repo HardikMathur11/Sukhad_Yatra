@@ -136,7 +136,7 @@ const STATE_VISUAL: Record<
     colorHex: '#64748B',
     bgTint: 'bg-[#DCE2E8]',
     borderTint: 'border-[#64748B]/35',
-    behaviorTitle: 'Grey Train · Frozen Telemetry · Verify Update Age',
+    behaviorTitle: 'Grey Train · Last Known Update · Check Age',
     trainAPositionClass: 'left-[22%] sm:left-[26%]',
   },
 };

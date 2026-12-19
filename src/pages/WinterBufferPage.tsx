@@ -35,7 +35,7 @@ export const WinterBufferPage: React.FC = () => {
   const winterEnabled = journey.winterBufferEnabled !== false && journey.winterBufferMinutes > 0;
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6 fm-animate-page">
+    <div className="space-y-6 fm-animate-page">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1.5">
           <Badge tone="blue">Fog Corridor Cushion</Badge>
@@ -49,7 +49,8 @@ export const WinterBufferPage: React.FC = () => {
         <RiskStatus status={evalRes.status} lang={lang} />
       </div>
 
-      <Card padding="md" className="space-y-6 border-t-2 border-t-[#1B5698]">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <Card padding="md" className="lg:col-span-8 space-y-6 border-t-2 border-t-[#1B5698]">
         <div className="flex items-start justify-between gap-3 pb-4 border-b border-[var(--fm-border)] flex-wrap">
           <div className="flex items-start gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#1B5698]/10 border border-[#1B5698]/25 text-[#1B5698] flex items-center justify-center shrink-0">
@@ -168,31 +169,10 @@ export const WinterBufferPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-[var(--fm-surface-subtle)] border border-[var(--fm-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="text-xs space-y-1">
-            <p className="text-[var(--fm-text-secondary)]">
-              {t.protection.requiredTransferTime}:{' '}
-              <strong className="font-mono-tabular text-[var(--fm-text)]">
-                {evalRes.requiredTransferTotalMinutes} {t.common.mins}
-              </strong>
-            </p>
-            <p className="text-[var(--fm-text-secondary)]">
-              {t.protection.availableSlack}:{' '}
-              <strong
-                className={`font-mono-tabular ${
-                  evalRes.status === 'SAFE'
-                    ? 'text-[#16865D]'
-                    : evalRes.status === 'RISKY'
-                      ? 'text-[#D98218]'
-                      : evalRes.status === 'MISSED'
-                        ? 'text-[#C62828]'
-                        : 'text-[#1B5698]'
-                }`}
-              >
-                {evalRes.availableSlackMinutes} {t.common.mins}
-              </strong>
-            </p>
-          </div>
+        <div className="pt-2 border-t border-[var(--fm-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p className="text-xs text-[var(--fm-text-secondary)]">
+            Changes update your Connection Check immediately.
+          </p>
 
           <Button
             onClick={() => navigate('/protection')}
@@ -203,6 +183,65 @@ export const WinterBufferPage: React.FC = () => {
           </Button>
         </div>
       </Card>
+
+      {/* Desktop Side Panel: Clear Breakdown */}
+      <Card padding="md" className="lg:col-span-4 space-y-4 border-t-2 border-t-[#176B52]">
+        <h3 className="text-base font-bold text-[var(--fm-text)]">Live Buffer Summary</h3>
+        <div className="space-y-2.5 text-xs">
+          <div className="flex justify-between py-2 border-b border-[var(--fm-border)]">
+            <span className="text-[var(--fm-text-secondary)]">Walking time</span>
+            <strong className="font-mono-tabular text-[var(--fm-text)]">
+              {journey.transferMinutes}m
+            </strong>
+          </div>
+          <div className="flex justify-between py-2 border-b border-[var(--fm-border)]">
+            <span className="text-[var(--fm-text-secondary)]">Winter fog cushion</span>
+            <strong className="font-mono-tabular text-[#1B5698]">
+              +{journey.winterBufferMinutes}m
+            </strong>
+          </div>
+          <div className="flex justify-between py-2 border-b border-[var(--fm-border)]">
+            <span className="text-[var(--fm-text-secondary)]">Safety margin</span>
+            <strong className="font-mono-tabular text-[#176B52]">
+              +{journey.safetyMarginMinutes}m
+            </strong>
+          </div>
+          <div className="flex justify-between py-2">
+            <span className="text-[var(--fm-text-secondary)]">Platform &amp; bridge</span>
+            <strong className="font-mono-tabular text-[var(--fm-text)]">
+              +{journey.platformWalkMinutes + journey.footbridgeMinutes}m
+            </strong>
+          </div>
+        </div>
+
+        <div className="p-3.5 rounded-xl bg-[var(--fm-surface-subtle)] border border-[var(--fm-border)] space-y-1.5 text-xs">
+          <div className="flex justify-between">
+            <span className="text-[var(--fm-text-secondary)]">
+              {t.protection.requiredTransferTime}
+            </span>
+            <strong className="font-mono-tabular text-[var(--fm-text)]">
+              {evalRes.requiredTransferTotalMinutes} {t.common.mins}
+            </strong>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-[var(--fm-text-secondary)]">{t.protection.availableSlack}</span>
+            <strong
+              className={`font-mono-tabular ${
+                evalRes.status === 'SAFE'
+                  ? 'text-[#16865D]'
+                  : evalRes.status === 'RISKY'
+                    ? 'text-[#D98218]'
+                    : evalRes.status === 'MISSED'
+                      ? 'text-[#C62828]'
+                      : 'text-[#1B5698]'
+              }`}
+            >
+              {evalRes.availableSlackMinutes} {t.common.mins}
+            </strong>
+          </div>
+        </div>
+      </Card>
+    </div>
     </div>
   );
 };

@@ -74,7 +74,7 @@ export const LiveAlertsPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="space-y-6 fm-animate-page">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#176B52]">

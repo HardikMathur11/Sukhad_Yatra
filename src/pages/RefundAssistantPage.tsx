@@ -50,7 +50,7 @@ export const RefundAssistantPage: React.FC = () => {
   const isLinked = journey.ticketRelationship === 'LINKED';
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 fm-animate-page">
+    <div className="space-y-6 fm-animate-page">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1.5">
           <Badge tone="missed">Ticket Refund &amp; 3-Hour Rule</Badge>

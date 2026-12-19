@@ -71,7 +71,7 @@ const RISK_SCENE_CONFIG: Record<
     fogNear: 14,
     fogFar: 38,
     speed: 0,
-    label: 'UNCERTAIN · Frozen Telemetry',
+    label: 'UNCERTAIN · Old Update',
   },
 };
 

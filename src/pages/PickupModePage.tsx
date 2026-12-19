@@ -125,7 +125,7 @@ export const PickupModePage: React.FC<PickupModePageProps> = ({ standalone = fal
   };
 
   return (
-    <div className={standalone ? 'min-h-screen bg-[var(--fm-bg)]' : 'max-w-3xl mx-auto space-y-6 fm-animate-page'}>
+    <div className={standalone ? 'min-h-screen bg-[var(--fm-bg)]' : 'space-y-6 fm-animate-page'}>
       {standalone && (
         <header className="h-14 bg-[#104C3B] px-4 sm:px-6 flex items-center justify-between gap-3 shadow-[0_1px_4px_rgba(0,0,0,0.08)]">
           <div className="flex items-center gap-2">
@@ -167,9 +167,10 @@ export const PickupModePage: React.FC<PickupModePageProps> = ({ standalone = fal
           </div>
         )}
 
-        {/* Owner Share Link Box (not shown to public visitors) */}
-        {!standalone && (
-          <div className="bg-[var(--fm-surface)] border border-[var(--fm-border)] border-t-2 border-t-[#1B5698] shadow-sm rounded-xl p-5 space-y-3">
+        <div className={standalone ? 'space-y-5' : 'grid grid-cols-1 lg:grid-cols-12 gap-6 items-start'}>
+          {/* Owner Share Link Box (not shown to public visitors) */}
+          {!standalone && (
+            <div className="lg:col-span-5 bg-[var(--fm-surface)] border border-[var(--fm-border)] border-t-2 border-t-[#1B5698] shadow-sm rounded-xl p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <h2 className="text-sm font-bold text-[var(--fm-text)]">Shareable Read-Only Pickup Link</h2>
               <span className="inline-flex items-center gap-1 text-xs font-medium text-[#16865D]">
@@ -215,7 +216,7 @@ export const PickupModePage: React.FC<PickupModePageProps> = ({ standalone = fal
 
         {/* Loading State on Public Share View */}
         {loading && (
-          <div className="bg-[var(--fm-surface)] border border-[var(--fm-border)] rounded-xl p-8 text-center space-y-2">
+          <div className={`${standalone ? '' : 'lg:col-span-7 '}bg-[var(--fm-surface)] border border-[var(--fm-border)] rounded-xl p-8 text-center space-y-2`}>
             <RefreshCw className="w-6 h-6 text-[#176B52] animate-spin mx-auto" />
             <p className="text-sm font-semibold text-[var(--fm-text)]">Loading pickup status...</p>
           </div>
@@ -223,7 +224,7 @@ export const PickupModePage: React.FC<PickupModePageProps> = ({ standalone = fal
 
         {/* Error / Invalid Token State */}
         {!loading && notFoundError && (
-          <div className="bg-[var(--fm-surface)] border border-[#C62828]/30 rounded-xl p-8 text-center space-y-2">
+          <div className={`${standalone ? '' : 'lg:col-span-7 '}bg-[var(--fm-surface)] border border-[#C62828]/30 rounded-xl p-8 text-center space-y-2`}>
             <AlertCircle className="w-7 h-7 text-[#C62828] mx-auto" />
             <h2 className="text-base font-bold text-[var(--fm-text)]">Pickup Link Unavailable</h2>
             <p className="text-xs text-[var(--fm-text-secondary)]">{notFoundError}</p>
@@ -232,7 +233,7 @@ export const PickupModePage: React.FC<PickupModePageProps> = ({ standalone = fal
 
         {/* Read-Only Public Family Pickup Card */}
         {!loading && publicSnapshot && (
-          <article className="bg-[var(--fm-surface)] border border-[var(--fm-border)] rounded-xl p-5 sm:p-6 space-y-5">
+          <article className={`${standalone ? '' : 'lg:col-span-7 '}bg-[var(--fm-surface)] border border-[var(--fm-border)] rounded-xl p-5 sm:p-6 space-y-5`}>
             <div className="flex items-start justify-between gap-3 pb-4 border-b border-[var(--fm-border)] flex-wrap">
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -339,6 +340,7 @@ export const PickupModePage: React.FC<PickupModePageProps> = ({ standalone = fal
             </p>
           </article>
         )}
+        </div>
       </div>
     </div>
   );

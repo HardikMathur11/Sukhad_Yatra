@@ -40,7 +40,7 @@ export const PnrAssistantPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 fm-animate-page">
+    <div className="space-y-6 fm-animate-page">
       <div className="space-y-1.5">
         <Badge tone="blue">Ticket &amp; TDR Rules</Badge>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--fm-text)]">

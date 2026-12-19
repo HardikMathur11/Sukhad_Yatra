@@ -130,6 +130,14 @@ export const MyJourneyPage: React.FC = () => {
                 setActiveJourney(id);
                 navigate('/protection');
               }}
+              onPlanB={(id) => {
+                setActiveJourney(id);
+                navigate('/plan-b');
+              }}
+              onEscapePlan={(id) => {
+                setActiveJourney(id);
+                navigate('/escape-plan');
+              }}
               onEdit={(id) => navigate(`/edit-connection/${id}`)}
               onDuplicate={(orig) =>
                 addJourney({

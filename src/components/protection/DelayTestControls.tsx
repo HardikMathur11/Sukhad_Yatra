@@ -42,7 +42,7 @@ export const DelayTestControls: React.FC<DelayTestControlsProps> = ({
   const { t } = useTranslation();
 
   return (
-    <div className="border-t border-[var(--fm-border)] pt-6 space-y-6">
+    <div className="space-y-6 h-full flex flex-col justify-between">
       {/* Walking Speed Presets */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between flex-wrap gap-2">

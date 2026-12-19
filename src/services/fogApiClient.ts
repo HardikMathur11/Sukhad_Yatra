@@ -103,6 +103,44 @@ export interface RailSewakJourneyContextPayload {
   currentRoute: string;
 }
 
+export interface LocationTripOptionPayload {
+  kind: 'CHEAP' | 'FAST';
+  title: string;
+  modeBadge: string;
+  estimatedCostInr: string;
+  estimatedDuration: string;
+  summary: string;
+  connectingStation: string;
+  recommendedTransferMins: number;
+  trainA: {
+    trainNumber: string;
+    trainName: string;
+    fromStation: string;
+    toStation: string;
+    scheduledArrival: string;
+    platform: string;
+  };
+  trainB: {
+    trainNumber: string;
+    trainName: string;
+    fromStation: string;
+    toStation: string;
+    scheduledDeparture: string;
+    platform: string;
+  };
+}
+
+export interface FindLocationTripsResponse {
+  provider: string;
+  model: string;
+  fromLocation: string;
+  toLocation: string;
+  date: string;
+  cheapestOption: LocationTripOptionPayload;
+  fastestOption: LocationTripOptionPayload;
+  dataNotice: string;
+}
+
 export interface RailSewakResponse {
   reply: string;
   provider: string;
@@ -162,6 +200,15 @@ export const fogApiClient = {
     lang?: string;
   }) =>
     request<RailSewakResponse>('/ai/rail-sewak', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  findLocationTrips: (payload: {
+    fromLocation: string;
+    toLocation: string;
+    date?: string;
+  }) =>
+    request<FindLocationTripsResponse>('/ai/find-trips', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),

@@ -29,7 +29,7 @@ export const NightSafetyPage: React.FC = () => {
   const evalRes = evaluateConnection(journey);
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 fm-animate-page">
+    <div className="space-y-6 fm-animate-page">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1.5">
           <Badge tone={evalRes.isNightArrival ? 'risky' : 'blue'}>

@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import {
   Bell,
   BellOff,
+  Compass,
   Copy,
   Edit3,
   MoreHorizontal,
   ShieldCheck,
+  Train,
   Trash2,
 } from 'lucide-react';
 import { StatusBadge } from './StatusBadge';
@@ -19,6 +21,8 @@ export interface JourneyCardProps {
   bucket: 'ACTIVE' | 'COMPLETED' | 'CANCELLED';
   isActive: boolean;
   onView: (id: string) => void;
+  onPlanB: (id: string) => void;
+  onEscapePlan: (id: string) => void;
   onEdit: (id: string) => void;
   onDuplicate: (journey: ConnectionJourney) => void;
   onToggleAlerts: (id: string, next: boolean) => void;
@@ -27,13 +31,15 @@ export interface JourneyCardProps {
 
 /**
  * Clean, spacious card representing a single saved connecting journey.
- * Uses status-matched top accent colors and soft train leg tints so every detail stands out without crowding.
+ * Context-specific recovery actions (Plan B & Escape Plan) live right here inside My Journeys.
  */
 export const JourneyCard: React.FC<JourneyCardProps> = ({
   journey,
   bucket,
   isActive,
   onView,
+  onPlanB,
+  onEscapePlan,
   onEdit,
   onDuplicate,
   onToggleAlerts,
@@ -142,9 +148,9 @@ export const JourneyCard: React.FC<JourneyCardProps> = ({
         </span>
       </div>
 
-      {/* Clean Actions Footer */}
-      <div className="flex items-center justify-between gap-3 pt-3 border-t border-[var(--fm-border)]">
-        <div className="flex items-center gap-2.5">
+      {/* Clean Actions Footer: Primary Trip Check + Journey-Specific Plan B & Escape Plan */}
+      <div className="flex items-center justify-between gap-2.5 pt-3 border-t border-[var(--fm-border)] flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap">
           <Button
             size="sm"
             onClick={() => onView(journey.id)}
@@ -155,14 +161,22 @@ export const JourneyCard: React.FC<JourneyCardProps> = ({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => onEdit(journey.id)}
-            leftIcon={<Edit3 className="w-3.5 h-3.5" />}
+            onClick={() => onPlanB(journey.id)}
+            leftIcon={<Train className="w-3.5 h-3.5 text-[#1B5698]" />}
           >
-            {t.common.edit}
+            Plan B
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onEscapePlan(journey.id)}
+            leftIcon={<Compass className="w-3.5 h-3.5 text-[#D98218]" />}
+          >
+            Escape Plan
           </Button>
         </div>
 
-        <div className="relative">
+        <div className="relative ml-auto">
           <button
             type="button"
             aria-label="More trip options"
@@ -174,6 +188,17 @@ export const JourneyCard: React.FC<JourneyCardProps> = ({
 
           {menuOpen && (
             <div className="absolute right-0 bottom-11 z-20 w-44 rounded-xl bg-[var(--fm-surface)] border border-[var(--fm-border)] shadow-lg py-1.5 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onEdit(journey.id);
+                }}
+                className="w-full px-3.5 py-2 text-left flex items-center gap-2 text-[var(--fm-text)] hover:bg-[var(--fm-surface-subtle)] cursor-pointer"
+              >
+                <Edit3 className="w-3.5 h-3.5 text-[#176B52]" />
+                <span>{t.common.edit} trip</span>
+              </button>
               <button
                 type="button"
                 onClick={() => {

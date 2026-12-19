@@ -380,6 +380,24 @@ Resources:
             Path: /ai/rail-sewak
             Method: POST
 
+  TripFinderFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/dist/
+      Handler: lambdas/tripFinder.handler
+      Environment:
+        Variables:
+          GROQ_API_KEY: !Ref GroqApiKey
+          GEMINI_API_KEY: !Ref GeminiApiKey
+          RAILRADAR_API_KEY: !Ref RailRadarApiKey
+      Events:
+        TripFinderApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogModeApi
+            Path: /ai/find-trips
+            Method: POST
+
 Outputs:
   ApiUrl:
     Description: HTTP API Gateway endpoint URL

@@ -433,28 +433,34 @@ export const ConnectionProtectionPage: React.FC = () => {
           delayBText={delayBText}
           statusColor={meta.color}
         />
-
-        <DelayTestControls
-          journey={journey}
-          delayAText={delayAText}
-          delayBText={delayBText}
-          onPatch={handlePatch}
-          onOpenPickup={() => navigate('/pickup')}
-        />
       </Card>
 
-      {/* Fog Mode 3D Train Twin connected to single riskState */}
-      <TrainTwin3D
-        riskState={evalRes.status}
-        lastKnownStatus={evalRes.lastKnownStatus}
-        trainALabel={journey.trainA.trainNumber || journey.trainA.trainNumberOrName}
-        trainBLabel={journey.trainB.trainNumber || journey.trainB.trainNumberOrName}
-        stationName={journey.connectingStation}
-        predictedArrivalA={evalRes.predictedArrivalA}
-        expectedDepartureB={evalRes.expectedDepartureB}
-        dataAgeLabel={evalRes.dataAgeLabel}
-        lang={lang}
-      />
+      {/* Desktop Side-by-Side Workspace: Delay Controls beside Interactive 3D Train Twin */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
+        <Card padding="lg" className="xl:col-span-5 flex flex-col justify-between">
+          <DelayTestControls
+            journey={journey}
+            delayAText={delayAText}
+            delayBText={delayBText}
+            onPatch={handlePatch}
+            onOpenPickup={() => navigate('/pickup')}
+          />
+        </Card>
+
+        <div className="xl:col-span-7">
+          <TrainTwin3D
+            riskState={evalRes.status}
+            lastKnownStatus={evalRes.lastKnownStatus}
+            trainALabel={journey.trainA.trainNumber || journey.trainA.trainNumberOrName}
+            trainBLabel={journey.trainB.trainNumber || journey.trainB.trainNumberOrName}
+            stationName={journey.connectingStation}
+            predictedArrivalA={evalRes.predictedArrivalA}
+            expectedDepartureB={evalRes.expectedDepartureB}
+            dataAgeLabel={evalRes.dataAgeLabel}
+            lang={lang}
+          />
+        </div>
+      </div>
 
       {/* Admin-Only Fog Replay Simulator */}
       <AdminFogSimulator onApplyFrame={handleApplySimulatorFrame} />

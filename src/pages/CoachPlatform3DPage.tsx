@@ -85,7 +85,7 @@ export const CoachPlatform3DPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-5 fm-animate-page">
+    <div className="space-y-6 fm-animate-page">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>

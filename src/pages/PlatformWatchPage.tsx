@@ -35,7 +35,7 @@ export const PlatformWatchPage: React.FC = () => {
   const coachB = journey.trainB.coachPosition ?? 'B1';
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 fm-animate-page">
+    <div className="space-y-6 fm-animate-page">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--fm-text)]">

@@ -12,7 +12,7 @@ export const SettingsHelpPage: React.FC = () => {
   const { t, lang } = useTranslation();
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 fm-animate-page">
+    <div className="space-y-8 fm-animate-page">
       <div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--fm-text)]">
           {t.features.settingsHelp.title}
